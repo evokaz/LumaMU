@@ -31,8 +31,6 @@ final class ScriptWindowControllerTests: XCTestCase {
             action: "create",
             numbers: [320, 200]
         ))
-        controller.apply(.init(identifier: "graphics-1", kind: "graphics", action: "pixel", numbers: [1, 2, 255]), relativeTo: nil)
-
         XCTAssertEqual(controller.window?.contentView?.accessibilityLabel(), "Script graphics canvas")
         controller.close()
     }

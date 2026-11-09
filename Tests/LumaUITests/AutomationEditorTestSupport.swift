@@ -5,6 +5,62 @@ import XCTest
 
 @MainActor
 enum AutomationEditorTestSupport {
+    @MainActor
+    struct EditorFixture {
+        let library: ProfileLibrary
+        let controller: AutomationEditorWindowController
+        let content: NSView
+        let outline: NSOutlineView
+    }
+
+    static func editor(
+        library: ProfileLibrary,
+        kind: AutomationEditorWindowController.Kind,
+        scope: LegacyConfigurationWorkspace.AutomationScope? = nil,
+        promptDecisionProvider: SettingsPromptDecisionProvider? = nil
+    ) throws -> EditorFixture {
+        let controller: AutomationEditorWindowController
+        if let scope {
+            controller = AutomationEditorWindowController(
+                library: library,
+                kind: kind,
+                scope: scope,
+                promptDecisionProvider: promptDecisionProvider
+            )
+        } else {
+            controller = AutomationEditorWindowController(
+                library: library,
+                kind: kind,
+                promptDecisionProvider: promptDecisionProvider
+            )
+        }
+        let content = try XCTUnwrap(controller.window?.contentView)
+        content.layoutSubtreeIfNeeded()
+        let identifier: String
+        switch kind {
+        case .aliases: identifier = "aliasScopeOutline"
+        case .triggers: identifier = "triggerScopeOutline"
+        case .macros: identifier = "macroScopeOutline"
+        }
+        let outline = try XCTUnwrap(
+            recursiveSubviews(of: content)
+                .compactMap { $0 as? NSOutlineView }
+                .first { $0.accessibilityIdentifier() == identifier }
+        )
+        return .init(library: library, controller: controller, content: content, outline: outline)
+    }
+
+    @discardableResult
+    static func select(row title: String, in editor: EditorFixture) throws -> Int {
+        let index = try XCTUnwrap(row(titled: title, in: editor.outline))
+        editor.outline.selectRowIndexes(.init(integer: index), byExtendingSelection: false)
+        editor.controller.outlineViewSelectionDidChange(.init(
+            name: NSOutlineView.selectionDidChangeNotification,
+            object: editor.outline
+        ))
+        return index
+    }
+
     static func backgroundColor(in value: NSAttributedString, at location: Int) -> NSColor? {
         value.attribute(.backgroundColor, at: location, effectiveRange: nil) as? NSColor
     }

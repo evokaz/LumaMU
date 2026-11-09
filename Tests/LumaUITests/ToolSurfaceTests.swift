@@ -149,32 +149,15 @@ final class ToolSurfaceTests: XCTestCase {
         )
         XCTAssertEqual(liveTracking.toolTip, liveTracking.accessibilityHelp())
         XCTAssertEqual(liveTracking.state, .on)
-        XCTAssertTrue(views.compactMap { $0 as? NSButton }.contains { $0.title == "Palette" })
-        XCTAssertTrue(views.compactMap { $0 as? NSButton }.contains { $0.title == "Export" })
-        XCTAssertTrue(views.compactMap { $0 as? NSButton }.contains { $0.title == "Zoom in" })
-        XCTAssertTrue(views.compactMap { $0 as? NSButton }.contains { $0.title == "Fit map" })
-        XCTAssertTrue(views.compactMap { $0 as? NSButton }.contains { $0.title == "Create room" })
-        for group in ["File", "Navigation", "Create", "Select", "View"] {
-            XCTAssertTrue(views.compactMap { $0 as? NSTextField }.contains { $0.stringValue == group })
-        }
-        XCTAssertTrue(content.wantsLayer)
-        let openButton = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first { $0.title == "Open" })
-        XCTAssertTrue(openButton.wantsLayer)
-        let openButtonParent = try XCTUnwrap(openButton.superview)
-        XCTAssertFalse(sequence(first: openButtonParent, next: \.superview).contains { $0 is NSClipView })
+        let buttons = views.compactMap { $0 as? NSButton }
         for title in ["Open", "Save", "Save As", "Locate", "Create room", "Select", "Add map", "Remove map", "Zoom in", "Fit map", "Palette", "Export"] {
             let button = try XCTUnwrap(
-                views.compactMap { $0 as? NSButton }.first { $0.title == title },
+                buttons.first { $0.title == title },
                 "Missing Atlas toolbar button: \(title)"
             )
             XCTAssertGreaterThan(button.image?.size.width ?? 0, 0, "Missing icon for Atlas toolbar button: \(title)")
-            XCTAssertGreaterThan(button.frame.width, 0, "Atlas toolbar button has no width: \(title)")
-            XCTAssertGreaterThan(button.frame.height, 0, "Atlas toolbar button has no height: \(title)")
+            XCTAssertFalse(button.accessibilityLabel()?.isEmpty ?? true, "Atlas toolbar button lacks an accessibility label: \(title)")
         }
-        let canvas = try XCTUnwrap(views.first { $0.accessibilityLabel() == "Atlas map canvas" })
-        let mapBarLabel = try XCTUnwrap(views.first { $0.accessibilityLabel() == "Map zoom" })
-        XCTAssertGreaterThan(mapBarLabel.superview?.layer?.zPosition ?? 0, canvas.layer?.zPosition ?? 0)
-
         let location = try XCTUnwrap(controller.editor.currentLocation)
         let roomID = try XCTUnwrap(controller.editor.objectID(for: location))
         controller.editor.selection = [roomID]

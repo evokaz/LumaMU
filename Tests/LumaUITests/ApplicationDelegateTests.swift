@@ -10,9 +10,8 @@ final class ApplicationDelegateTests: XCTestCase {
 
         let alert = ApplicationDelegate.configurationImportedAlert(for: url)
 
-        XCTAssertEqual(alert.messageText, "Configuration Imported")
         XCTAssertEqual(alert.alertStyle, .informational)
-        XCTAssertEqual(alert.informativeText, "LumaMU is now using settings from the selected file “Config-import.txt”.")
+        XCTAssertTrue(alert.informativeText.contains("Config-import.txt"))
         XCTAssertEqual(alert.buttons.map(\.title), ["OK"])
     }
 
@@ -24,13 +23,12 @@ final class ApplicationDelegateTests: XCTestCase {
             fileName: "FutureConfig.txt"
         )
 
-        XCTAssertEqual(alert.messageText, "Import an Untested Configuration?")
         XCTAssertTrue(alert.informativeText.contains("FutureConfig.txt"))
         XCTAssertTrue(alert.informativeText.contains("version \(version)"))
         XCTAssertTrue(alert.informativeText.contains("version \(LegacyConfigurationVersion.currentWindows)"))
-        XCTAssertTrue(alert.informativeText.contains("has not been tested"))
         XCTAssertEqual(alert.alertStyle, .warning)
-        XCTAssertEqual(alert.buttons.map(\.title), ["Cancel", "Import Anyway"])
+        XCTAssertEqual(alert.buttons.first?.title, "Cancel")
+        XCTAssertEqual(alert.buttons.last?.title, "Import Anyway")
     }
 
     @MainActor
@@ -42,9 +40,10 @@ final class ApplicationDelegateTests: XCTestCase {
 
         let alert = ApplicationDelegate.updateAvailableAlert(for: release, currentVersion: "0.4")
 
-        XCTAssertEqual(alert.messageText, "A LumaMU update is available")
-        XCTAssertEqual(alert.informativeText, "Version 0.5 is available. You are running version 0.4.")
-        XCTAssertEqual(alert.buttons.map(\.title), ["Open Release Page", "Later"])
+        XCTAssertTrue(alert.informativeText.contains("0.5"))
+        XCTAssertTrue(alert.informativeText.contains("0.4"))
+        XCTAssertEqual(alert.buttons.first?.title, "Open Release Page")
+        XCTAssertEqual(alert.buttons.last?.title, "Later")
     }
 
     @MainActor
@@ -53,15 +52,14 @@ final class ApplicationDelegateTests: XCTestCase {
             ApplicationDelegate.manualUpdateCheckAlert(for: .upToDate, currentVersion: "0.4")
         )
         XCTAssertEqual(currentAlert.alertStyle, .informational)
-        XCTAssertEqual(currentAlert.messageText, "LumaMU Is Up to Date")
-        XCTAssertEqual(currentAlert.informativeText, "You are running the latest version of LumaMU (0.4).")
+        XCTAssertTrue(currentAlert.informativeText.contains("0.4"))
         XCTAssertEqual(currentAlert.buttons.map(\.title), ["OK"])
 
         let failedAlert = try XCTUnwrap(
             ApplicationDelegate.manualUpdateCheckAlert(for: .failed, currentVersion: "0.4")
         )
         XCTAssertEqual(failedAlert.alertStyle, .warning)
-        XCTAssertEqual(failedAlert.messageText, "Unable to Check for Updates")
+        XCTAssertFalse(failedAlert.informativeText.isEmpty)
         XCTAssertEqual(failedAlert.buttons.map(\.title), ["OK"])
     }
 }

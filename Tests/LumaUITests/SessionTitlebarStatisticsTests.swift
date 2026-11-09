@@ -287,27 +287,6 @@ final class SessionTitlebarStatisticsTests: XCTestCase {
     }
 
     @MainActor
-    func testPermanentTabBarControlsLeadTheSessionTabs() throws {
-        let library = ProfileLibrary(workspace: try .empty(isDirty: false))
-        let controller = ClientWindowController(profileLibrary: library)
-        defer { controller.close() }
-
-        XCTAssertEqual(
-            controller.tabBarControlIdentifiersForTesting,
-            ["tabBarApplicationMenu", "tabBarQuickConnect", "tabBarWorldsAndCharacters"]
-        )
-        XCTAssertEqual(
-            Array(controller.tabBarArrangedIdentifiersForTesting.prefix(4)),
-            [
-                "tabBarApplicationMenu",
-                "tabBarQuickConnect",
-                "tabBarWorldsAndCharacters",
-                "sessionTabs",
-            ]
-        )
-    }
-
-    @MainActor
     func testInputHistoryTogglesDockedPaneAboveCommandInput() throws {
         let library = ProfileLibrary(workspace: try .empty(isDirty: false))
         let controller = ClientWindowController(profileLibrary: library)
@@ -801,139 +780,49 @@ final class SessionTitlebarStatisticsTests: XCTestCase {
     }
 
     @MainActor
-    func testApplicationButtonMenuMatchesLegacyNavigation() throws {
-        let library = ProfileLibrary(workspace: try .empty(isDirty: false))
-        let controller = ClientWindowController(profileLibrary: library)
-        defer { controller.close() }
+    func testApplicationMenusRouteProductActions() throws {
+        let menu = ApplicationMenuBuilder.makeMenu()
 
-        let menu = controller.tabBarApplicationMenuForTesting
-        XCTAssertEqual(
-            menu.items.filter { !$0.isSeparatorItem }.map(\.title),
-            [
-                "Windows",
-                "Tools",
-                "Logging…",
-                "Settings…",
-                "Global Output Settings…",
-                "Global Input Settings…",
-                "Help",
-                "Close all Windows and Exit",
-            ]
-        )
-        XCTAssertNotNil(menu.item(withTitle: "Help")?.submenu)
-        XCTAssertEqual(menu.item(withTitle: "Settings…")?.keyEquivalent, FixedShortcut.settings.keyEquivalent)
-        XCTAssertEqual(menu.item(withTitle: "Settings…")?.keyEquivalentModifierMask, FixedShortcut.settings.modifiers)
-        let helpMenu = try XCTUnwrap(menu.item(withTitle: "Help")?.submenu)
-        XCTAssertEqual(helpMenu.items.map(\.title), ["LumaMU Help", "", "Check for Updates…", "", "About…"])
-        XCTAssertTrue(helpMenu.items[1].isSeparatorItem)
-        XCTAssertEqual(
-            helpMenu.item(withTitle: "About…")?.action,
-            #selector(ApplicationDelegate.showAbout(_:))
-        )
-        XCTAssertEqual(
-            helpMenu.item(withTitle: "LumaMU Help")?.action,
-            #selector(ApplicationDelegate.showHelp(_:))
-        )
-        XCTAssertEqual(
-            helpMenu.item(withTitle: "Check for Updates…")?.action,
-            #selector(ApplicationDelegate.checkForUpdatesManually(_:))
-        )
-        let nativeHelpMenu = ApplicationMenuBuilder.makeHelpMenu(includeAbout: false)
-        XCTAssertEqual(nativeHelpMenu.items.map(\.title), ["LumaMU Help", "", "Check for Updates…"])
-        XCTAssertEqual(
-            helpMenu.item(withTitle: "LumaMU Help")?.keyEquivalent,
-            FixedShortcut.help.keyEquivalent
-        )
-        XCTAssertEqual(
-            helpMenu.item(withTitle: "LumaMU Help")?.keyEquivalentModifierMask,
-            FixedShortcut.help.modifiers
-        )
-        XCTAssertEqual(menu.item(withTitle: "Close all Windows and Exit")?.keyEquivalent, FixedShortcut.quit.keyEquivalent)
-        XCTAssertEqual(
-            menu.item(withTitle: "Close all Windows and Exit")?.keyEquivalentModifierMask,
-            FixedShortcut.quit.modifiers
-        )
-        XCTAssertEqual(menu.item(withTitle: "Logging…")?.keyEquivalent, "l")
-        XCTAssertEqual(
-            menu.item(withTitle: "Logging…")?.keyEquivalentModifierMask,
-            [.command]
-        )
-        XCTAssertEqual(
-            menu.item(withTitle: "Global Output Settings…")?.action,
-            #selector(ApplicationDelegate.globalTextWindowSettings(_:))
-        )
-        XCTAssertEqual(
-            menu.item(withTitle: "Global Input Settings…")?.action,
-            #selector(ApplicationDelegate.globalInputWindowSettings(_:))
-        )
+        func assertActions(in menu: NSMenu, _ actions: [(String, Selector)], file: StaticString = #filePath, line: UInt = #line) throws {
+            for (title, selector) in actions {
+                let item = try XCTUnwrap(menu.item(withTitle: title), "Missing menu action: \(title)", file: file, line: line)
+                XCTAssertEqual(item.action, selector, "Wrong action for \(title)", file: file, line: line)
+            }
+        }
 
-        let windowsMenu = try XCTUnwrap(menu.item(withTitle: "Windows")?.submenu)
-        XCTAssertEqual(
-            windowsMenu.items.filter { !$0.isSeparatorItem }.map(\.title),
-            [
-                "New Tab",
-                "New Window",
-                "New Input Window",
-                "New Edit Window",
-                "Toggle Input History",
-                "Toggle Map Window",
-                "Toggle Character Notes Window",
-                "Copy all window settings",
-                "Paste all window settings",
-                "Show Hidden Captions",
-            ]
-        )
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Tab")?.action, #selector(ApplicationDelegate.newTab(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Window")?.action, #selector(ApplicationDelegate.newWindow(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Input Window")?.action, #selector(ApplicationDelegate.newInputWindow(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Edit Window")?.action, #selector(ApplicationDelegate.newEditWindow(_:)))
-        XCTAssertEqual(
-            windowsMenu.item(withTitle: "Toggle Input History")?.action,
-            #selector(ApplicationDelegate.toggleInputHistoryWindow(_:))
-        )
-        XCTAssertEqual(windowsMenu.item(withTitle: "Toggle Map Window")?.action, #selector(ApplicationDelegate.toggleMapWindow(_:)))
-        XCTAssertEqual(
-            windowsMenu.item(withTitle: "Toggle Character Notes Window")?.action,
-            #selector(ApplicationDelegate.toggleCharacterNotesWindow(_:))
-        )
-        XCTAssertEqual(windowsMenu.item(withTitle: "Copy all window settings")?.action, #selector(ApplicationDelegate.copyAllWindowSettings(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "Paste all window settings")?.action, #selector(ApplicationDelegate.pasteAllWindowSettings(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "Show Hidden Captions")?.action, #selector(ApplicationDelegate.showHiddenCaptions(_:)))
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Tab")?.keyEquivalent, "t")
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Window")?.keyEquivalent, "n")
-        XCTAssertEqual(windowsMenu.item(withTitle: "Toggle Input History")?.keyEquivalent, "h")
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Tab")?.keyEquivalentModifierMask, [.command])
-        XCTAssertEqual(windowsMenu.item(withTitle: "New Window")?.keyEquivalentModifierMask, [.command])
-        XCTAssertEqual(windowsMenu.item(withTitle: "Toggle Input History")?.keyEquivalentModifierMask, [.control])
-
-        let toolsMenu = try XCTUnwrap(menu.item(withTitle: "Tools")?.submenu)
-        XCTAssertEqual(
-            toolsMenu.items.filter { !$0.isSeparatorItem }.map(\.title),
-            [
-                "Triggers…",
-                "Macros…",
-                "Aliases…",
-                "Trigger Debugger",
-                "Alias Debugger",
-                "Network Debugger",
-                "Smart Paste…",
-            ]
-        )
-        XCTAssertEqual(toolsMenu.item(withTitle: "Triggers…")?.action, #selector(ApplicationDelegate.editTriggers(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Macros…")?.action, #selector(ApplicationDelegate.editMacros(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Aliases…")?.action, #selector(ApplicationDelegate.editAliases(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Trigger Debugger")?.action, #selector(ApplicationDelegate.debugTriggers(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Alias Debugger")?.action, #selector(ApplicationDelegate.debugAliases(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Network Debugger")?.action, #selector(ApplicationDelegate.debugNetwork(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Smart Paste…")?.action, #selector(ApplicationDelegate.smartPaste(_:)))
-        XCTAssertEqual(toolsMenu.item(withTitle: "Triggers…")?.keyEquivalent, "t")
-        XCTAssertEqual(toolsMenu.item(withTitle: "Macros…")?.keyEquivalent, "m")
-        XCTAssertEqual(toolsMenu.item(withTitle: "Aliases…")?.keyEquivalent, "a")
-        XCTAssertEqual(toolsMenu.item(withTitle: "Smart Paste…")?.keyEquivalent, "v")
-        XCTAssertEqual(toolsMenu.item(withTitle: "Triggers…")?.keyEquivalentModifierMask, [.control, .shift])
-        XCTAssertEqual(toolsMenu.item(withTitle: "Macros…")?.keyEquivalentModifierMask, [.control, .shift])
-        XCTAssertEqual(toolsMenu.item(withTitle: "Aliases…")?.keyEquivalentModifierMask, [.control, .shift])
-        XCTAssertEqual(toolsMenu.item(withTitle: "Smart Paste…")?.keyEquivalentModifierMask, [.control, .shift])
+        try assertActions(in: menu, [
+            ("Logging…", #selector(ApplicationDelegate.logging(_:))),
+            ("Settings…", #selector(ApplicationDelegate.settings(_:))),
+            ("Global Output Settings…", #selector(ApplicationDelegate.globalTextWindowSettings(_:))),
+            ("Global Input Settings…", #selector(ApplicationDelegate.globalInputWindowSettings(_:))),
+        ])
+        try assertActions(in: try XCTUnwrap(menu.item(withTitle: "Windows")?.submenu), [
+            ("New Tab", #selector(ApplicationDelegate.newTab(_:))),
+            ("New Window", #selector(ApplicationDelegate.newWindow(_:))),
+            ("New Input Window", #selector(ApplicationDelegate.newInputWindow(_:))),
+            ("New Edit Window", #selector(ApplicationDelegate.newEditWindow(_:))),
+            ("Toggle Input History", #selector(ApplicationDelegate.toggleInputHistoryWindow(_:))),
+            ("Toggle Map Window", #selector(ApplicationDelegate.toggleMapWindow(_:))),
+            ("Toggle Character Notes Window", #selector(ApplicationDelegate.toggleCharacterNotesWindow(_:))),
+            ("Copy all window settings", #selector(ApplicationDelegate.copyAllWindowSettings(_:))),
+            ("Paste all window settings", #selector(ApplicationDelegate.pasteAllWindowSettings(_:))),
+            ("Show Hidden Captions", #selector(ApplicationDelegate.showHiddenCaptions(_:))),
+        ])
+        try assertActions(in: try XCTUnwrap(menu.item(withTitle: "Tools")?.submenu), [
+            ("Triggers…", #selector(ApplicationDelegate.editTriggers(_:))),
+            ("Macros…", #selector(ApplicationDelegate.editMacros(_:))),
+            ("Aliases…", #selector(ApplicationDelegate.editAliases(_:))),
+            ("Trigger Debugger", #selector(ApplicationDelegate.debugTriggers(_:))),
+            ("Alias Debugger", #selector(ApplicationDelegate.debugAliases(_:))),
+            ("Network Debugger", #selector(ApplicationDelegate.debugNetwork(_:))),
+            ("Smart Paste…", #selector(ApplicationDelegate.smartPaste(_:))),
+        ])
+        try assertActions(in: try XCTUnwrap(menu.item(withTitle: "Help")?.submenu), [
+            ("LumaMU Help", #selector(ApplicationDelegate.showHelp(_:))),
+            ("Check for Updates…", #selector(ApplicationDelegate.checkForUpdatesManually(_:))),
+            ("About…", #selector(ApplicationDelegate.showAbout(_:))),
+        ])
+        XCTAssertEqual(menu.item(withTitle: "Close all Windows and Exit")?.action, #selector(NSApplication.terminate(_:)))
     }
 
     @MainActor

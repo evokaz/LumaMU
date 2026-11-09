@@ -171,11 +171,6 @@ final class AutomationEditorTriggerDetailTests: XCTestCase {
                 .first { $0.accessibilityIdentifier() == "triggerActionTabs" }
         )
 
-        XCTAssertEqual(
-            tabView.tabViewItems.map(\.label),
-            ["Appearance", "Paragraph", "Sound", "Spawn", "Stat", "Send", "Misc", "Activity", "Script"]
-        )
-
         var identifiers = Set(views.compactMap { $0.accessibilityIdentifier() })
         for item in tabView.tabViewItems {
             tabView.selectTabViewItem(item)

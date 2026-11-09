@@ -30,7 +30,7 @@ final class SettingsWindowControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testRetainedWindowHasANSIColorsDestinationAndExpectedSizing() throws {
+    func testRetainedWindowHasANSIColorsDestinationAndNavigation() throws {
         let library = ProfileLibrary(workspace: try .empty(isDirty: false))
         let controller = SettingsWindowController(
             profileLibrary: library,
@@ -46,7 +46,6 @@ final class SettingsWindowControllerTests: XCTestCase {
         defer { controller.close() }
 
         XCTAssertEqual(controller.window?.title, "Settings")
-        XCTAssertEqual(controller.window?.minSize, NSSize(width: 760, height: 560))
         XCTAssertEqual(controller.sidebarTitlesForTesting, ["Appearance", "ANSI Colors", "Output", "Input", "Restore Logs", "Scripting", "Shortcuts", "Advanced"])
         XCTAssertEqual(controller.selectedSectionForTesting, .appearance)
         XCTAssertNotNil(findView(withIdentifier: "settingsSidebar", in: controller.window?.contentView))

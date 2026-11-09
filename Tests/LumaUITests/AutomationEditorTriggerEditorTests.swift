@@ -59,22 +59,13 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
 
     func testTriggerOutlineRendersAndEditsNestedChildren() throws {
         let library = ProfileLibrary(workspace: try AutomationEditorTestSupport.workspaceWithNestedGlobalTrigger())
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        try AutomationEditorTestSupport.select(row: "Child", in: editor)
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        let childRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Child", in: outline))
-        outline.selectRowIndexes(.init(integer: childRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-
-        let description = try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: content)
+        let description = try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: editor.content)
         description.stringValue = "Edited Child"
-        let apply = try AutomationEditorTestSupport.button(titled: "Apply", in: content)
+        let apply = try AutomationEditorTestSupport.button(titled: "Apply", in: editor.content)
         apply.performClick(nil)
 
         XCTAssertEqual(library.workspace.trigger(at: [0, 0], in: .global)?.description, "Edited Child")
@@ -83,40 +74,21 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
 
     func testTriggerOutlineNewCopyAndDeleteWorkAtNestedDepth() throws {
         let library = ProfileLibrary(workspace: try AutomationEditorTestSupport.workspaceWithNestedGlobalTrigger())
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        try AutomationEditorTestSupport.select(row: "Parent", in: editor)
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        let parentRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Parent", in: outline))
-        outline.selectRowIndexes(.init(integer: parentRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-
-        try AutomationEditorTestSupport.button(titled: "New", in: content).performClick(nil)
+        try AutomationEditorTestSupport.button(titled: "New", in: editor.content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).first?.children.count, 2)
         XCTAssertEqual(library.workspace.trigger(at: [0, 1], in: .global)?.description, "New Trigger")
 
-        let newRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "New Trigger", in: outline))
-        outline.selectRowIndexes(.init(integer: newRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-        try AutomationEditorTestSupport.button(titled: "Copy", in: content).performClick(nil)
+        try AutomationEditorTestSupport.select(row: "New Trigger", in: editor)
+        try AutomationEditorTestSupport.button(titled: "Copy", in: editor.content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).first?.children.count, 3)
         XCTAssertEqual(library.workspace.trigger(at: [0, 2], in: .global)?.description, "Copy of New Trigger")
 
-        let copiedRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Copy of New Trigger", in: outline))
-        outline.selectRowIndexes(.init(integer: copiedRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-        try AutomationEditorTestSupport.button(titled: "Delete", in: content).performClick(nil)
+        try AutomationEditorTestSupport.select(row: "Copy of New Trigger", in: editor)
+        try AutomationEditorTestSupport.button(titled: "Delete", in: editor.content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).first?.children.count, 2)
         XCTAssertNil(library.workspace.trigger(at: [0, 2], in: .global))
     }
@@ -130,16 +102,9 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             }
             """
         ))
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-
-        let editable = try XCTUnwrap(
-            AutomationEditorTestSupport.recursiveSubviews(of: content)
-                .compactMap { $0 as? NSOutlineView }
-                .first { $0.accessibilityIdentifier() == "triggerScopeOutline" }
-        )
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        let content = editor.content
         let samples = try XCTUnwrap(
             AutomationEditorTestSupport.recursiveSubviews(of: content)
                 .compactMap { $0 as? NSOutlineView }
@@ -156,15 +121,10 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             XCTAssertNotNil(AutomationEditorTestSupport.row(titled: title, in: samples), "Missing trigger sample: \(title)")
         }
 
-        let globalRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Global", in: editable))
-        editable.selectRowIndexes(.init(integer: globalRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: editable
-        ))
+        try AutomationEditorTestSupport.select(row: "Global", in: editor)
         let sampleRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Rainbow Text (Hash coloring)", in: samples))
         samples.selectRowIndexes(.init(integer: sampleRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
+        editor.controller.outlineViewSelectionDidChange(.init(
             name: NSOutlineView.selectionDidChangeNotification,
             object: samples
         ))
@@ -192,44 +152,25 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             }
             """
         ))
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        let content = editor.content
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-
-        outline.selectRowIndexes(.init(integer: try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Second", in: outline))), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
+        try AutomationEditorTestSupport.select(row: "Second", in: editor)
         try AutomationEditorTestSupport.button(titled: "Up", in: content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).map(\.description), ["Second", "Parent", "Third"])
 
-        outline.selectRowIndexes(.init(integer: try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Third", in: outline))), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
+        try AutomationEditorTestSupport.select(row: "Third", in: editor)
         try AutomationEditorTestSupport.button(titled: "In", in: content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).map(\.description), ["Second", "Parent"])
         XCTAssertEqual(library.workspace.trigger(at: [1], in: .global)?.children.map(\.description), ["Child", "Third"])
 
-        outline.selectRowIndexes(.init(integer: try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Third", in: outline))), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
+        try AutomationEditorTestSupport.select(row: "Third", in: editor)
         try AutomationEditorTestSupport.button(titled: "Out", in: content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).map(\.description), ["Second", "Parent", "Third"])
         XCTAssertEqual(library.workspace.trigger(at: [1], in: .global)?.children.map(\.description), ["Child"])
 
-        outline.selectRowIndexes(.init(integer: try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Second", in: outline))), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
+        try AutomationEditorTestSupport.select(row: "Second", in: editor)
         try AutomationEditorTestSupport.button(titled: "Down", in: content).performClick(nil)
         XCTAssertEqual(library.workspace.triggers(in: .global).map(\.description), ["Parent", "Second", "Third"])
     }
@@ -247,30 +188,21 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             }
             """
         ))
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
-
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        outline.selectRowIndexes(.init(integer: try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Second", in: outline))), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-        XCTAssertEqual(try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: content).stringValue, "Second")
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        try AutomationEditorTestSupport.select(row: "Second", in: editor)
+        XCTAssertEqual(try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: editor.content).stringValue, "Second")
 
         try library.mutate {
             _ = try $0.moveTrigger(at: [1], in: .global, toParentPath: [], index: 0)
         }
-        let afterCount = try AutomationEditorTestSupport.textField(identifier: "triggerScopeAfterCount", in: content)
+        let afterCount = try AutomationEditorTestSupport.textField(identifier: "triggerScopeAfterCount", in: editor.content)
         afterCount.stringValue = "1"
-        try AutomationEditorTestSupport.button(titled: "Save Post Count", in: content).performClick(nil)
+        try AutomationEditorTestSupport.button(titled: "Save Post Count", in: editor.content).performClick(nil)
 
         XCTAssertEqual(library.workspace.triggers(in: .global).map(\.description), ["Second", "First"])
-        XCTAssertEqual(try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: content).stringValue, "Second")
-        let selectedRow = outline.selectedRow
-        let selectedCell = outline.view(atColumn: 0, row: selectedRow, makeIfNecessary: true) as? NSTableCellView
+        XCTAssertEqual(try AutomationEditorTestSupport.textField(identifier: "triggerDescription", in: editor.content).stringValue, "Second")
+        let selectedCell = editor.outline.view(atColumn: 0, row: editor.outline.selectedRow, makeIfNecessary: true) as? NSTableCellView
         XCTAssertEqual(selectedCell?.textField?.stringValue, "Second")
     }
 
@@ -296,35 +228,22 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             }
             """
         )
-        let controller = AutomationEditorWindowController(library: ProfileLibrary(workspace: workspace), kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: ProfileLibrary(workspace: workspace), kind: .triggers)
+        defer { editor.controller.close() }
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-
-        XCTAssertNotNil(AutomationEditorTestSupport.row(titled: "Bot", in: outline))
-        XCTAssertNotNil(AutomationEditorTestSupport.row(titled: "Puppet Trigger", in: outline))
+        XCTAssertNotNil(AutomationEditorTestSupport.row(titled: "Bot", in: editor.outline))
+        XCTAssertNotNil(AutomationEditorTestSupport.row(titled: "Puppet Trigger", in: editor.outline))
     }
 
     func testTriggerEditorKeepsScopeActiveAndPersistsAfterCount() throws {
         let library = ProfileLibrary(workspace: try AutomationEditorTestSupport.workspaceWithNestedGlobalTrigger())
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        try AutomationEditorTestSupport.select(row: "Global", in: editor)
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        let globalRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Global", in: outline))
-        outline.selectRowIndexes(.init(integer: globalRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-
-        let afterCount = try AutomationEditorTestSupport.textField(identifier: "triggerScopeAfterCount", in: content)
+        let afterCount = try AutomationEditorTestSupport.textField(identifier: "triggerScopeAfterCount", in: editor.content)
         afterCount.stringValue = "1"
-        try AutomationEditorTestSupport.button(titled: "Save Post Count", in: content).performClick(nil)
+        try AutomationEditorTestSupport.button(titled: "Save Post Count", in: editor.content).performClick(nil)
 
         let group = library.workspace.triggerGroup(in: .global)
         XCTAssertTrue(group.active)
@@ -333,22 +252,13 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
 
     func testTriggerEditorPersistsFolderCheckbox() throws {
         let library = ProfileLibrary(workspace: try AutomationEditorTestSupport.workspaceWithNestedGlobalTrigger())
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        try AutomationEditorTestSupport.select(row: "Parent", in: editor)
 
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        let parentRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Parent", in: outline))
-        outline.selectRowIndexes(.init(integer: parentRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-
-        let folder = try AutomationEditorTestSupport.button(titled: "Folder", in: content)
+        let folder = try AutomationEditorTestSupport.button(titled: "Folder", in: editor.content)
         folder.state = .on
-        try AutomationEditorTestSupport.button(titled: "Apply", in: content).performClick(nil)
+        try AutomationEditorTestSupport.button(titled: "Apply", in: editor.content).performClick(nil)
 
         XCTAssertTrue(library.workspace.trigger(at: [0], in: .global)?.folder == true)
         XCTAssertEqual(library.workspace.trigger(at: [0], in: .global)?.children.first?.description, "Child")
@@ -356,21 +266,12 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
 
     func testTriggerEditorProvidesKeyboardReachableOutlineControlsAndApply() throws {
         let library = ProfileLibrary(workspace: try AutomationEditorTestSupport.workspaceWithNestedGlobalTrigger())
-        let controller = AutomationEditorWindowController(library: library, kind: .triggers)
-        defer { controller.close() }
-        let content = try XCTUnwrap(controller.window?.contentView)
-        content.layoutSubtreeIfNeeded()
+        let editor = try AutomationEditorTestSupport.editor(library: library, kind: .triggers)
+        defer { editor.controller.close() }
+        XCTAssertTrue(editor.outline.acceptsFirstResponder)
+        try AutomationEditorTestSupport.select(row: "Child", in: editor)
 
-        let outline = try AutomationEditorTestSupport.triggerOutline(in: content)
-        XCTAssertTrue(outline.acceptsFirstResponder)
-        let childRow = try XCTUnwrap(AutomationEditorTestSupport.row(titled: "Child", in: outline))
-        outline.selectRowIndexes(.init(integer: childRow), byExtendingSelection: false)
-        controller.outlineViewSelectionDidChange(.init(
-            name: NSOutlineView.selectionDidChangeNotification,
-            object: outline
-        ))
-
-        let apply = try AutomationEditorTestSupport.button(identifier: "triggerApply", in: content)
+        let apply = try AutomationEditorTestSupport.button(identifier: "triggerApply", in: editor.content)
         XCTAssertEqual(apply.keyEquivalent, "\r")
         for identifier in [
             "triggerNew",
@@ -382,7 +283,7 @@ final class AutomationEditorTriggerEditorTests: XCTestCase {
             "triggerMoveOut",
             "triggerScopeApply",
         ] {
-            XCTAssertNotNil(try? AutomationEditorTestSupport.button(identifier: identifier, in: content), "Missing keyboard-reachable control: \(identifier)")
+            XCTAssertNotNil(try? AutomationEditorTestSupport.button(identifier: identifier, in: editor.content), "Missing keyboard-reachable control: \(identifier)")
         }
     }
 }
