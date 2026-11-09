@@ -213,12 +213,7 @@ public struct LegacyConfigurationWorkspace: Sendable {
     public var globalMacros: [KeyboardMacro] { projection.automation.macros.macros }
 
     public func aliases(in scope: AutomationScope) -> [Alias] {
-        switch scope {
-        case .global: projection.automation.aliases.aliases
-        case let .server(id): server(id)?.automation.aliases.aliases ?? []
-        case let .character(serverID, characterID): character(serverID: serverID, characterID: characterID)?.aliases.aliases ?? []
-        case let .puppet(serverID, characterID, puppetID): puppet(serverID: serverID, characterID: characterID, puppetID: puppetID)?.aliases.aliases ?? []
-        }
+        aliasGroup(in: scope).aliases
     }
 
     /// Returns the complete alias collection for a scope, including its
@@ -237,12 +232,7 @@ public struct LegacyConfigurationWorkspace: Sendable {
     }
 
     public func triggers(in scope: AutomationScope) -> [Trigger] {
-        switch scope {
-        case .global: projection.automation.triggers.triggers
-        case let .server(id): server(id)?.automation.triggers.triggers ?? []
-        case let .character(serverID, characterID): character(serverID: serverID, characterID: characterID)?.triggers.triggers ?? []
-        case let .puppet(serverID, characterID, puppetID): puppet(serverID: serverID, characterID: characterID, puppetID: puppetID)?.triggers.triggers ?? []
-        }
+        triggerGroup(in: scope).triggers
     }
 
     public func triggerGroup(in scope: AutomationScope) -> TriggerGroup {
@@ -259,12 +249,7 @@ public struct LegacyConfigurationWorkspace: Sendable {
     }
 
     public func macros(in scope: AutomationScope) -> [KeyboardMacro] {
-        switch scope {
-        case .global: projection.automation.macros.macros
-        case let .server(id): server(id)?.automation.macros.macros ?? []
-        case let .character(serverID, characterID): character(serverID: serverID, characterID: characterID)?.macros.macros ?? []
-        case let .puppet(serverID, characterID, puppetID): puppet(serverID: serverID, characterID: characterID, puppetID: puppetID)?.macros.macros ?? []
-        }
+        macroGroup(in: scope).macros
     }
 
     public func macroGroup(in scope: AutomationScope) -> KeyboardMacroGroup {

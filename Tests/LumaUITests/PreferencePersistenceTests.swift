@@ -268,6 +268,103 @@ final class PreferencePersistenceTests: XCTestCase {
         XCTAssertEqual(fraction, 0.85)
     }
 
+    func testWindowSettingsNormalizeAcrossEveryScopeAndPreserveOverrides() throws {
+        let isolatedDefaults = try WorkspaceUITestSupport.makeIsolatedDefaults()
+        let suiteName = isolatedDefaults.suiteName
+        let defaults = isolatedDefaults.defaults
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let identity = TextWindowSettingsIdentity(world: "World", character: "Character", tab: "Main")
+        var preferences = WorkspacePreferences(inputHeight: 5, dockThickness: 900)
+        preferences.globalTextWindowSettings.fontSize = 2
+        preferences.globalInputWindowSettings.fontSize = 120
+        preferences.worldTextWindowSettings[try XCTUnwrap(identity.worldKey)] = .init(
+            usesGlobalSettings: false,
+            settings: .init(fontSize: 120)
+        )
+        preferences.worldTextWindowSettings["sibling-world"] = .init(
+            usesGlobalSettings: true,
+            settings: .init(fontSize: 23)
+        )
+        preferences.worldInputWindowSettings[try XCTUnwrap(identity.worldKey)] = .init(
+            usesGlobalSettings: true,
+            settings: .init(fontSize: 2)
+        )
+        preferences.worldInputWindowSettings["sibling-world"] = .init(
+            usesGlobalSettings: false,
+            settings: .init(fontSize: 24)
+        )
+        preferences.characterTextWindowSettings[try XCTUnwrap(identity.characterKey)] = .init(
+            usesGlobalSettings: true,
+            settings: .init(fontSize: 2)
+        )
+        preferences.characterInputWindowSettings[try XCTUnwrap(identity.characterKey)] = .init(
+            usesGlobalSettings: false,
+            settings: .init(fontSize: 120)
+        )
+        preferences.tabTextWindowSettings[try XCTUnwrap(identity.tabKey)] = .init(
+            usesGlobalSettings: false,
+            settings: .init(fontSize: 120)
+        )
+        preferences.tabInputWindowSettings[try XCTUnwrap(identity.tabKey)] = .init(
+            usesGlobalSettings: true,
+            settings: .init(fontSize: 2)
+        )
+        WorkspacePreferencesStore.save(preferences, defaults: defaults)
+
+        let normalized = WorkspacePreferencesStore.load(defaults: defaults)
+        XCTAssertEqual(normalized.inputHeight, 30)
+        XCTAssertEqual(normalized.dockThickness, 600)
+        XCTAssertEqual(normalized.globalTextWindowSettings.fontSize, 6)
+        XCTAssertEqual(normalized.globalInputWindowSettings.fontSize, 96)
+        XCTAssertEqual(normalized.worldTextWindowSettings[try XCTUnwrap(identity.worldKey)]?.settings.fontSize, 96)
+        XCTAssertEqual(normalized.worldTextWindowSettings["sibling-world"]?.settings.fontSize, 23)
+        XCTAssertEqual(normalized.worldInputWindowSettings[try XCTUnwrap(identity.worldKey)]?.settings.fontSize, 6)
+        XCTAssertEqual(normalized.worldInputWindowSettings["sibling-world"]?.settings.fontSize, 24)
+        XCTAssertEqual(normalized.characterTextWindowSettings[try XCTUnwrap(identity.characterKey)]?.settings.fontSize, 6)
+        XCTAssertEqual(normalized.characterInputWindowSettings[try XCTUnwrap(identity.characterKey)]?.settings.fontSize, 96)
+        XCTAssertEqual(normalized.tabTextWindowSettings[try XCTUnwrap(identity.tabKey)]?.settings.fontSize, 96)
+        XCTAssertEqual(normalized.tabInputWindowSettings[try XCTUnwrap(identity.tabKey)]?.settings.fontSize, 6)
+        XCTAssertFalse(normalized.worldTextWindowSettings[try XCTUnwrap(identity.worldKey)]!.usesGlobalSettings)
+        XCTAssertTrue(normalized.worldTextWindowSettings["sibling-world"]!.usesGlobalSettings)
+        XCTAssertTrue(normalized.worldInputWindowSettings[try XCTUnwrap(identity.worldKey)]!.usesGlobalSettings)
+        XCTAssertFalse(normalized.worldInputWindowSettings["sibling-world"]!.usesGlobalSettings)
+        XCTAssertTrue(normalized.characterTextWindowSettings[try XCTUnwrap(identity.characterKey)]!.usesGlobalSettings)
+        XCTAssertFalse(normalized.characterInputWindowSettings[try XCTUnwrap(identity.characterKey)]!.usesGlobalSettings)
+        XCTAssertFalse(normalized.tabTextWindowSettings[try XCTUnwrap(identity.tabKey)]!.usesGlobalSettings)
+        XCTAssertTrue(normalized.tabInputWindowSettings[try XCTUnwrap(identity.tabKey)]!.usesGlobalSettings)
+    }
+
+    func testLivePreferenceMutationPreservesCompatibilityFieldsAndOtherScopes() throws {
+        let isolatedDefaults = try WorkspaceUITestSupport.makeIsolatedDefaults()
+        let suiteName = isolatedDefaults.suiteName
+        let defaults = isolatedDefaults.defaults
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        var preferences = WorkspacePreferences(
+            outputHistoryLimit: 4_321,
+            showsTimestamps: true,
+            usesFanFoldBackgrounds: true
+        )
+        preferences.globalTextWindowSettings.historyLimit = 765
+        preferences.worldTextWindowSettings["other-world"] = .init(
+            usesGlobalSettings: false,
+            settings: .init(fontSize: 21)
+        )
+        WorkspacePreferencesStore.save(preferences, defaults: defaults)
+
+        let edited = WorkspacePreferencesStore.update(defaults: defaults) {
+            $0.theme.accentHex = "#123456"
+        }
+
+        XCTAssertEqual(edited.theme.accentHex, "#123456")
+        XCTAssertEqual(edited.outputHistoryLimit, 4_321)
+        XCTAssertTrue(edited.showsTimestamps)
+        XCTAssertTrue(edited.usesFanFoldBackgrounds)
+        XCTAssertEqual(edited.worldTextWindowSettings["other-world"]?.settings.fontSize, 21)
+        XCTAssertFalse(edited.worldTextWindowSettings["other-world"]?.usesGlobalSettings ?? true)
+    }
+
     func testRetiredAILayoutsArePrunedBeforeDecodingAndSavedIdempotently() throws {
         let isolatedDefaults = try WorkspaceUITestSupport.makeIsolatedDefaults()
         let suiteName = isolatedDefaults.suiteName

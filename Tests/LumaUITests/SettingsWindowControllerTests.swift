@@ -530,10 +530,37 @@ final class SettingsWindowControllerTests: XCTestCase {
 
         let window = try XCTUnwrap(controller.window)
         let field = try XCTUnwrap(
-            findView(withIdentifier: "shortcut.newTab", in: window.contentView) as? NSTextField
+            findView(withIdentifier: "shortcut.newTab", in: window.contentView) as? KeyCaptureField
         )
+        let otherField = try XCTUnwrap(
+            findView(withIdentifier: "shortcut.connect", in: window.contentView) as? KeyCaptureField
+        )
+        let originalOtherValue = otherField.stringValue
         XCTAssertTrue(window.makeFirstResponder(field))
+        XCTAssertTrue(field.isCapturing)
+        XCTAssertFalse(otherField.isCapturing)
+        XCTAssertTrue(window.makeFirstResponder(otherField))
+        XCTAssertFalse(field.isCapturing)
+        XCTAssertTrue(otherField.isCapturing)
 
+        let otherEvent = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [.command],
+            timestamp: 0,
+            windowNumber: window.windowNumber,
+            context: nil,
+            characters: "o",
+            charactersIgnoringModifiers: "o",
+            isARepeat: false,
+            keyCode: 31
+        ))
+        XCTAssertTrue(window.performKeyEquivalent(with: otherEvent))
+        XCTAssertEqual(otherField.stringValue, "⌘O")
+        XCTAssertEqual(field.stringValue, "⌘T")
+        XCTAssertEqual(mutation?[.connect], .init(keyEquivalent: "o", modifiers: [.command]))
+
+        XCTAssertTrue(window.makeFirstResponder(field))
         let event = try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown,
             location: .zero,
@@ -546,10 +573,30 @@ final class SettingsWindowControllerTests: XCTestCase {
             isARepeat: false,
             keyCode: 31
         ))
-
         XCTAssertTrue(window.performKeyEquivalent(with: event))
         XCTAssertEqual(field.stringValue, "⌘O")
         XCTAssertEqual(mutation?[.newTab], .init(keyEquivalent: "o", modifiers: [.command]))
+        XCTAssertEqual(otherField.stringValue, "⌘O")
+
+        for keyCode: UInt16 in [51, 117] {
+            XCTAssertTrue(window.makeFirstResponder(field))
+            field.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown,
+                location: .zero,
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: window.windowNumber,
+                context: nil,
+                characters: "",
+                charactersIgnoringModifiers: "",
+                isARepeat: false,
+                keyCode: keyCode
+            )))
+            XCTAssertEqual(field.stringValue, "")
+            XCTAssertEqual(mutation?[.newTab], .unbound)
+            XCTAssertEqual(otherField.stringValue, "⌘O")
+        }
+        XCTAssertNotEqual(otherField.stringValue, originalOtherValue)
     }
 
     @MainActor

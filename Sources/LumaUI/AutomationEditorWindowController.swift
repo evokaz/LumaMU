@@ -4,55 +4,8 @@ import LumaPersistence
 import UniformTypeIdentifiers
 
 @MainActor
-private final class MacroKeyCaptureField: NSTextField {
+private final class MacroKeyCaptureField: KeyCaptureField {
     var onCapture: ((String) -> Void)?
-    private(set) var isCapturing = false
-
-    override var acceptsFirstResponder: Bool { true }
-
-    override func becomeFirstResponder() -> Bool {
-        let becameFirstResponder = super.becomeFirstResponder()
-        if becameFirstResponder {
-            isCapturing = true
-            needsDisplay = true
-        }
-        return becameFirstResponder
-    }
-
-    override func resignFirstResponder() -> Bool {
-        let resignedFirstResponder = super.resignFirstResponder()
-        if resignedFirstResponder {
-            isCapturing = false
-            needsDisplay = true
-        }
-        return resignedFirstResponder
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        // This field is deliberately not editable: its text is a preview of
-        // the captured shortcut. Claiming first-responder status here makes a
-        // click on the field enter capture mode instead of starting ordinary
-        // NSTextField selection/editing behavior.
-        guard isEnabled else { return }
-        window?.makeFirstResponder(self)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard isCapturing, isEnabled else { return }
-
-        // NSTextField's normal border is intentionally retained; this accent
-        // ring adds a clear "ready to record" state without changing the
-        // field's resting appearance.
-        let ring = NSBezierPath(
-            roundedRect: bounds.insetBy(dx: 1.5, dy: 1.5),
-            xRadius: 4,
-            yRadius: 4
-        )
-        ring.lineWidth = 2
-        NSColor.controlAccentColor.setStroke()
-        ring.stroke()
-    }
 
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)

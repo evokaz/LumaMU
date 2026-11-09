@@ -415,33 +415,12 @@ enum WorkspacePreferencesStore {
             result.migrateLegacyTextWindowForeground()
         }
         result.outputHistoryLimit = max(100, result.outputHistoryLimit)
-        result.inputHeight = max(30, min(1_000, result.inputHeight))
-        result.dockThickness = max(160, min(600, result.dockThickness))
+        result.normalizeWindowSettings()
         if ![.left, .right, .top, .bottom].contains(result.lastDockedPlacement) {
             result.lastDockedPlacement = .right
         }
         result.workspaceLayout = result.workspaceLayout?.normalized
         result.workspaceLayouts = result.workspaceLayouts.mapValues(\.normalized)
-        result.globalTextWindowSettings = result.globalTextWindowSettings.normalized
-        result.worldTextWindowSettings = result.worldTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.characterTextWindowSettings = result.characterTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.tabTextWindowSettings = result.tabTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.globalInputWindowSettings = result.globalInputWindowSettings.normalized
-        result.worldInputWindowSettings = result.worldInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.characterInputWindowSettings = result.characterInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.tabInputWindowSettings = result.tabInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
         if needsMigration || migratedLayouts {
             save(result, defaults: defaults)
         }
@@ -623,29 +602,33 @@ extension WorkspacePreferences {
     /// a theme or spelling edit must not rewrite unrelated legacy fields.
     var normalizedForSettingsMutation: Self {
         var result = self
-        result.inputHeight = max(30, min(1_000, result.inputHeight))
-        result.dockThickness = max(160, min(600, result.dockThickness))
-        result.globalTextWindowSettings = result.globalTextWindowSettings.normalized
-        result.worldTextWindowSettings = result.worldTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.characterTextWindowSettings = result.characterTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.tabTextWindowSettings = result.tabTextWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.globalInputWindowSettings = result.globalInputWindowSettings.normalized
-        result.worldInputWindowSettings = result.worldInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.characterInputWindowSettings = result.characterInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
-        result.tabInputWindowSettings = result.tabInputWindowSettings.mapValues {
-            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
-        }
+        result.normalizeWindowSettings()
         return result
+    }
+
+    fileprivate mutating func normalizeWindowSettings() {
+        inputHeight = max(30, min(1_000, inputHeight))
+        dockThickness = max(160, min(600, dockThickness))
+        globalTextWindowSettings = globalTextWindowSettings.normalized
+        worldTextWindowSettings = worldTextWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
+        characterTextWindowSettings = characterTextWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
+        tabTextWindowSettings = tabTextWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
+        globalInputWindowSettings = globalInputWindowSettings.normalized
+        worldInputWindowSettings = worldInputWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
+        characterInputWindowSettings = characterInputWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
+        tabInputWindowSettings = tabInputWindowSettings.mapValues {
+            .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
+        }
     }
 }
 

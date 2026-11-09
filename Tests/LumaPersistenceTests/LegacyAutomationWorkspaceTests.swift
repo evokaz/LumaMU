@@ -5,6 +5,88 @@ import Foundation
 import XCTest
 
 final class LegacyAutomationWorkspaceTests: XCTestCase {
+    func testAutomationListsDelegateToTheRequestedScopeWithoutSiblingFallback() throws {
+        let source = """
+        Version=331
+        Connections {
+          Aliases { { Description="Global alias" FindString.MatchText="global" } }
+          Triggers { { Description="Global trigger" FindString.MatchText="global" } }
+          KeyboardMacros2 { { Description="Global macro" Macro="global" key=Control+G } }
+          Shortcuts {
+            One {
+              Host="one.example:1111"
+              Aliases { { Description="World One Alias Folder" Folder=true Aliases { { Description="Nested world alias" FindString.MatchText="nested" } } } }
+              Triggers { Active=true { Description="World One trigger" FindString.MatchText="world-one" } }
+              KeyboardMacros2 { { Description="World One Macro Folder" Folder=true KeyboardMacros2 { { Description="Nested world macro" Macro="nested" key=Control+N } } } }
+              Characters {
+                Hero {
+                  Aliases { { Description="World One character alias" FindString.MatchText="one-character" } }
+                  Triggers { Active=true { Description="World One character trigger" FindString.MatchText="one-character" } }
+                  KeyboardMacros2 { { Description="World One character macro" Macro="one-character" key=Control+1 } }
+                }
+              }
+            }
+            Two {
+              Host="two.example:2222"
+              Aliases { { Description="World Two alias" FindString.MatchText="world-two" } }
+              Triggers { Active=true { Description="World Two trigger" FindString.MatchText="world-two" } }
+              KeyboardMacros2 { { Description="World Two macro" Macro="world-two" key=Control+2 } }
+              Characters {
+                Hero {
+                  Aliases { { Description="World Two character alias" FindString.MatchText="two-character" } }
+                  Triggers { Active=true { Description="World Two character trigger" FindString.MatchText="two-character" } }
+                  KeyboardMacros2 { { Description="World Two character macro" Macro="two-character" key=Control+3 } }
+                }
+              }
+            }
+          }
+        }
+        """
+        let workspace = try LegacyConfigurationWorkspace(document: .init(source: source))
+        let firstWorld = try XCTUnwrap(workspace.servers.first { $0.profile.name == "One" })
+        let secondWorld = try XCTUnwrap(workspace.servers.first { $0.profile.name == "Two" })
+        let firstCharacter = try XCTUnwrap(firstWorld.characters.first)
+        let secondCharacter = try XCTUnwrap(secondWorld.characters.first)
+        let firstWorldScope = LegacyConfigurationWorkspace.AutomationScope.server(firstWorld.profile.id)
+        let secondWorldScope = LegacyConfigurationWorkspace.AutomationScope.server(secondWorld.profile.id)
+        let firstCharacterScope = LegacyConfigurationWorkspace.AutomationScope.character(
+            server: firstWorld.profile.id,
+            character: firstCharacter.id
+        )
+        let secondCharacterScope = LegacyConfigurationWorkspace.AutomationScope.character(
+            server: secondWorld.profile.id,
+            character: secondCharacter.id
+        )
+
+        XCTAssertEqual(workspace.aliases(in: firstWorldScope).map(\.description), ["World One Alias Folder"])
+        XCTAssertEqual(workspace.alias(at: [0, 0], in: firstWorldScope)?.description, "Nested world alias")
+        XCTAssertEqual(workspace.triggers(in: firstWorldScope).map(\.description), ["World One trigger"])
+        XCTAssertEqual(workspace.macros(in: firstWorldScope).map(\.description), ["World One Macro Folder"])
+        XCTAssertEqual(workspace.macro(at: [0, 0], in: firstWorldScope)?.description, "Nested world macro")
+
+        XCTAssertEqual(workspace.aliases(in: secondWorldScope).map(\.description), ["World Two alias"])
+        XCTAssertEqual(workspace.triggers(in: secondWorldScope).map(\.description), ["World Two trigger"])
+        XCTAssertEqual(workspace.macros(in: secondWorldScope).map(\.description), ["World Two macro"])
+        XCTAssertEqual(workspace.aliases(in: firstCharacterScope).map(\.description), ["World One character alias"])
+        XCTAssertEqual(workspace.triggers(in: firstCharacterScope).map(\.description), ["World One character trigger"])
+        XCTAssertEqual(workspace.macros(in: firstCharacterScope).map(\.description), ["World One character macro"])
+        XCTAssertEqual(workspace.aliases(in: secondCharacterScope).map(\.description), ["World Two character alias"])
+        XCTAssertEqual(workspace.triggers(in: secondCharacterScope).map(\.description), ["World Two character trigger"])
+        XCTAssertEqual(workspace.macros(in: secondCharacterScope).map(\.description), ["World Two character macro"])
+
+        let missingWorld = LegacyConfigurationWorkspace.AutomationScope.server(UUID())
+        let missingCharacter = LegacyConfigurationWorkspace.AutomationScope.character(
+            server: firstWorld.profile.id,
+            character: UUID()
+        )
+        for missingScope in [missingWorld, missingCharacter] {
+            XCTAssertTrue(workspace.aliases(in: missingScope).isEmpty)
+            XCTAssertTrue(workspace.triggers(in: missingScope).isEmpty)
+            XCTAssertTrue(workspace.macros(in: missingScope).isEmpty)
+            XCTAssertFalse(workspace.triggerGroup(in: missingScope).active)
+        }
+    }
+
     func testEditableWorkspaceAddsUpdatesAndRemovesGlobalAutomation() throws {
         var workspace = try LegacyConfigurationWorkspace.empty()
         let alias = try workspace.addGlobalAlias(

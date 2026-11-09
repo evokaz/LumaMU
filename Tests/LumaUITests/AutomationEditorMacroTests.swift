@@ -72,6 +72,19 @@ final class AutomationEditorMacroTests: XCTestCase {
         )))
         XCTAssertEqual(keyField.stringValue, "Control + Shift + M")
         XCTAssertEqual(keyField.accessibilityValue(), "Control + Shift + M")
+        keyField.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [.command],
+            timestamp: 0,
+            windowNumber: window.windowNumber,
+            context: nil,
+            characters: "t",
+            charactersIgnoringModifiers: "t",
+            isARepeat: false,
+            keyCode: 17
+        )))
+        XCTAssertEqual(keyField.stringValue, "Control + Shift + M", "Command-modified macro keys are rejected")
 
         let description = try AutomationEditorTestSupport.textField(identifier: "macroDescription", in: content)
         description.stringValue = "Edited Child"
