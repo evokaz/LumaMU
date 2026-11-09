@@ -191,6 +191,9 @@ struct WorkspacePreferences: Codable, Equatable {
     var schemaVersion = Self.currentSchemaVersion
     var outputHistoryLimit = 10_000
     var showsTimestamps = false
+    var showsTypedCounter = true
+    var showsOnlineTimer = true
+    var showsIdleTimer = true
     var usesFanFoldBackgrounds = false
     var outputSplit = false
     var showsInlineImagePreviews = false
@@ -223,6 +226,9 @@ struct WorkspacePreferences: Codable, Equatable {
     init(
         outputHistoryLimit: Int = 10_000,
         showsTimestamps: Bool = false,
+        showsTypedCounter: Bool = true,
+        showsOnlineTimer: Bool = true,
+        showsIdleTimer: Bool = true,
         usesFanFoldBackgrounds: Bool = false,
         outputSplit: Bool = false,
         showsInlineImagePreviews: Bool = false,
@@ -255,6 +261,9 @@ struct WorkspacePreferences: Codable, Equatable {
         self.schemaVersion = Self.currentSchemaVersion
         self.outputHistoryLimit = outputHistoryLimit
         self.showsTimestamps = showsTimestamps
+        self.showsTypedCounter = showsTypedCounter
+        self.showsOnlineTimer = showsOnlineTimer
+        self.showsIdleTimer = showsIdleTimer
         self.usesFanFoldBackgrounds = usesFanFoldBackgrounds
         self.outputSplit = outputSplit
         self.showsInlineImagePreviews = showsInlineImagePreviews
@@ -290,6 +299,9 @@ struct WorkspacePreferences: Codable, Equatable {
         schemaVersion = try values.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
         outputHistoryLimit = try values.decodeIfPresent(Int.self, forKey: .outputHistoryLimit) ?? 10_000
         showsTimestamps = try values.decodeIfPresent(Bool.self, forKey: .showsTimestamps) ?? false
+        showsTypedCounter = try values.decodeIfPresent(Bool.self, forKey: .showsTypedCounter) ?? true
+        showsOnlineTimer = try values.decodeIfPresent(Bool.self, forKey: .showsOnlineTimer) ?? true
+        showsIdleTimer = try values.decodeIfPresent(Bool.self, forKey: .showsIdleTimer) ?? true
         usesFanFoldBackgrounds = try values.decodeIfPresent(Bool.self, forKey: .usesFanFoldBackgrounds) ?? false
         outputSplit = try values.decodeIfPresent(Bool.self, forKey: .outputSplit) ?? false
         showsInlineImagePreviews = try values.decodeIfPresent(Bool.self, forKey: .showsInlineImagePreviews) ?? false

@@ -4636,6 +4636,7 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
     }
 
     private func applyPreferences() {
+        applyTitlebarStatisticsVisibility()
         applyTextWindowSettings()
         applyBlinkInterval(milliseconds: profileLibrary.workspace.projection.ansi.flashSpeed)
         output.showsInlineImagePreviews = preferences.showsInlineImagePreviews
@@ -4646,6 +4647,14 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         input.isContinuousSpellCheckingEnabled = preferences.checksSpelling
         applyInputWindowSettings()
         applyThemeSettings(preferences.theme)
+    }
+
+    private func applyTitlebarStatisticsVisibility() {
+        titlebarStatistics.setVisibility(
+            showsTypedCounter: preferences.showsTypedCounter,
+            showsOnlineTimer: preferences.showsOnlineTimer,
+            showsIdleTimer: preferences.showsIdleTimer
+        )
     }
 
     private func applyMenuStripPosition() {
@@ -4986,6 +4995,9 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         preferences.theme = saved.theme
         preferences.checksSpelling = saved.checksSpelling
         preferences.speechVoiceIdentifier = saved.speechVoiceIdentifier
+        preferences.showsTypedCounter = saved.showsTypedCounter
+        preferences.showsOnlineTimer = saved.showsOnlineTimer
+        preferences.showsIdleTimer = saved.showsIdleTimer
         preferences.outputSplit = saved.outputSplit
         preferences.outputHistoryLimit = saved.outputHistoryLimit
         preferences.showsTimestamps = saved.showsTimestamps
@@ -5000,6 +5012,7 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         preferences.worldInputWindowSettings = saved.worldInputWindowSettings
         preferences.characterInputWindowSettings = saved.characterInputWindowSettings
         preferences.tabInputWindowSettings = saved.tabInputWindowSettings
+        applyTitlebarStatisticsVisibility()
         applyTextWindowSettings()
         output.showsInlineImagePreviews = preferences.showsInlineImagePreviews
         triggerSpawnWindows.values.forEach { $0.showsInlineImagePreviews = preferences.showsInlineImagePreviews }

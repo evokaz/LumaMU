@@ -177,6 +177,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     private var appearanceForeground: NSColorWell!
     private var appearanceBackground: NSColorWell!
     private var appearanceAccent: NSColorWell!
+    private var showsTypedCounter: NSButton!
+    private var showsOnlineTimer: NSButton!
+    private var showsIdleTimer: NSButton!
 
     private var ansiColorTable: NSTableView!
     private var ansiSelectedColor: NSColorWell!
@@ -743,6 +746,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         menuStripPosition.setAccessibilityIdentifier("menuStripPosition")
         menuStripPosition.translatesAutoresizingMaskIntoConstraints = false
         menuStripPosition.widthAnchor.constraint(equalToConstant: 220).isActive = true
+        showsTypedCounter = makeCheckbox("Show Typed counter", identifier: "showTypedCounter")
+        showsOnlineTimer = makeCheckbox("Show Online timer", identifier: "showOnlineTimer")
+        showsIdleTimer = makeCheckbox("Show Idle timer", identifier: "showIdleTimer")
         contentStack.addArrangedSubview(group("Window and chrome appearance", [
             row("Mode:", appearanceMode),
             row("Menu strip position:", menuStripPosition),
@@ -750,6 +756,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
             row("Workspace base:", appearanceBackground),
             row("Accent:", appearanceAccent),
         ], identifier: "settings.appearance.group"))
+        contentStack.addArrangedSubview(group("Session statistics", [
+            checkboxRow(showsTypedCounter),
+            checkboxRow(showsOnlineTimer),
+            checkboxRow(showsIdleTimer),
+        ], identifier: "settings.appearance.sessionStatistics"))
         loadAppearanceControls()
     }
 
@@ -763,6 +774,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         appearanceForeground.color = NSColor(hexString: theme.foregroundHex) ?? .textColor
         appearanceBackground.color = NSColor(hexString: theme.backgroundHex) ?? .textBackgroundColor
         appearanceAccent.color = NSColor(hexString: theme.accentHex) ?? .controlAccentColor
+        showsTypedCounter.state = preferences.showsTypedCounter ? .on : .off
+        showsOnlineTimer.state = preferences.showsOnlineTimer ? .on : .off
+        showsIdleTimer.state = preferences.showsIdleTimer ? .on : .off
         updateAppearanceEnabledState()
     }
 
@@ -781,6 +795,21 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     }
 
     private func appearanceChanged(_ sender: Any?) {
+        if (sender as? NSButton) === showsTypedCounter {
+            let isShown = showsTypedCounter.state == .on
+            mutatePreferences { $0.showsTypedCounter = isShown }
+            return
+        }
+        if (sender as? NSButton) === showsOnlineTimer {
+            let isShown = showsOnlineTimer.state == .on
+            mutatePreferences { $0.showsOnlineTimer = isShown }
+            return
+        }
+        if (sender as? NSButton) === showsIdleTimer {
+            let isShown = showsIdleTimer.state == .on
+            mutatePreferences { $0.showsIdleTimer = isShown }
+            return
+        }
         if (sender as? NSPopUpButton) === menuStripPosition {
             let position = MenuStripPosition.allCases[menuStripPosition.indexOfSelectedItem]
             do {

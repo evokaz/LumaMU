@@ -5,6 +5,9 @@ final class SessionTitlebarStatisticsController: NSViewController {
     private let typedValue = NSTextField(labelWithString: "0")
     private let onlineValue = NSTextField(labelWithString: "0s")
     private let idleValue = NSTextField(labelWithString: "0s")
+    private var typedMetric: NSView?
+    private var onlineMetric: NSView?
+    private var idleMetric: NSView?
 
     convenience init() {
         self.init(nibName: nil, bundle: nil)
@@ -13,11 +16,14 @@ final class SessionTitlebarStatisticsController: NSViewController {
     override init(nibName nibNameOrNil: NSNib.Name?, bundle nibBundleOrNil: Bundle?) {
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
 
-        let stack = NSStackView(views: [
-            Self.metric(label: "Typed", value: typedValue),
-            Self.metric(label: "Online", value: onlineValue),
-            Self.metric(label: "Idle", value: idleValue),
-        ])
+        let typedMetric = Self.metric(label: "Typed", value: typedValue)
+        let onlineMetric = Self.metric(label: "Online", value: onlineValue)
+        let idleMetric = Self.metric(label: "Idle", value: idleValue)
+        self.typedMetric = typedMetric
+        self.onlineMetric = onlineMetric
+        self.idleMetric = idleMetric
+
+        let stack = NSStackView(views: [typedMetric, onlineMetric, idleMetric])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 7
@@ -35,6 +41,13 @@ final class SessionTitlebarStatisticsController: NSViewController {
         typedValue.stringValue = String(typedCount)
         onlineValue.stringValue = SessionTitlebarStatisticsFormatter.duration(onlineSeconds)
         idleValue.stringValue = SessionTitlebarStatisticsFormatter.duration(idleSeconds)
+    }
+
+    func setVisibility(showsTypedCounter: Bool, showsOnlineTimer: Bool, showsIdleTimer: Bool) {
+        typedMetric?.isHidden = !showsTypedCounter
+        onlineMetric?.isHidden = !showsOnlineTimer
+        idleMetric?.isHidden = !showsIdleTimer
+        view.isHidden = !(showsTypedCounter || showsOnlineTimer || showsIdleTimer)
     }
 
     private static func metric(label: String, value: NSTextField) -> NSView {
