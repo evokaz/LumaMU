@@ -61,6 +61,61 @@ final class LegacySettingsMigrationTests: XCTestCase {
         XCTAssertNotNil(UserDefaults.standard.persistentDomain(forName: domains.old)?["BeipMU.WorkspacePreferences.v1"])
     }
 
+    func testMigrationUsesRunningProcessPreferencesDomainAndRestoresItsContents() throws {
+        let support = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        let sourceDomain = domains().old
+        defer { UserDefaults.standard.removePersistentDomain(forName: sourceDomain) }
+        let processDomain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        let context = RuntimeStateContext.resolve(
+            bundleIdentifier: processDomain,
+            applicationSupportDirectory: support
+        )
+        XCTAssertEqual(context.defaultsDomainName, processDomain)
+
+        let originalProcessDomain = UserDefaults.standard.persistentDomain(forName: processDomain)
+        var restoredProcessDomain = false
+        func restoreProcessDomain() {
+            if let originalProcessDomain {
+                UserDefaults.standard.setPersistentDomain(originalProcessDomain, forName: processDomain)
+            } else {
+                UserDefaults.standard.removePersistentDomain(forName: processDomain)
+            }
+            restoredProcessDomain = true
+        }
+        defer {
+            if !restoredProcessDomain {
+                restoreProcessDomain()
+            }
+        }
+
+        UserDefaults.standard.setPersistentDomain([
+            "LumaMU.conflictingPreference": "current process value",
+            "processOnlyPreference": "keep me",
+        ], forName: processDomain)
+        UserDefaults.standard.setPersistentDomain([
+            "BeipMU.conflictingPreference": "legacy value",
+            "BeipMU.migratedPreference": "legacy-only value",
+        ], forName: sourceDomain)
+
+        try LegacySettingsMigration.migrate(context: context, legacyDomainName: sourceDomain)
+
+        let migratedProcessDomain = try XCTUnwrap(UserDefaults.standard.persistentDomain(forName: processDomain))
+        XCTAssertEqual(migratedProcessDomain["LumaMU.conflictingPreference"] as? String, "current process value")
+        XCTAssertEqual(migratedProcessDomain["LumaMU.migratedPreference"] as? String, "legacy-only value")
+        XCTAssertEqual(migratedProcessDomain["processOnlyPreference"] as? String, "keep me")
+        XCTAssertEqual(
+            UserDefaults.standard.persistentDomain(forName: sourceDomain)?["BeipMU.migratedPreference"] as? String,
+            "legacy-only value"
+        )
+
+        restoreProcessDomain()
+        XCTAssertTrue(
+            NSDictionary(dictionary: UserDefaults.standard.persistentDomain(forName: processDomain) ?? [:])
+                .isEqual(to: originalProcessDomain ?? [:])
+        )
+    }
+
     func testExistingLumaConfigurationAndPreferenceValuesWin() throws {
         let support = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: support) }

@@ -4,13 +4,10 @@ import Foundation
 /// matching LumaMU identity. The Windows Config.txt format itself is untouched.
 enum LegacySettingsMigration {
     enum MigrationError: LocalizedError {
-        case unavailablePreferencesDomain(String)
         case invalidLegacyConfigurationRoot(String)
 
         var errorDescription: String? {
             switch self {
-            case let .unavailablePreferencesDomain(domain):
-                "LumaMU could not access the preferences domain \(domain)."
             case let .invalidLegacyConfigurationRoot(path):
                 "The existing BeipMU configuration root at \(path) is not a directory."
             }
@@ -103,10 +100,6 @@ enum LegacySettingsMigration {
     }
 
     private static func migratePreferences(from sourceDomain: String, to destinationDomain: String) throws {
-        guard let destinationDefaults = UserDefaults(suiteName: destinationDomain) else {
-            throw MigrationError.unavailablePreferencesDomain(destinationDomain)
-        }
-
         let sourceValues = UserDefaults.standard.persistentDomain(forName: sourceDomain) ?? [:]
         var destinationValues = UserDefaults.standard.persistentDomain(forName: destinationDomain) ?? [:]
         for (oldKey, value) in sourceValues {
@@ -116,7 +109,7 @@ enum LegacySettingsMigration {
             }
         }
         UserDefaults.standard.setPersistentDomain(destinationValues, forName: destinationDomain)
-        _ = destinationDefaults.synchronize()
+        _ = UserDefaults.standard.synchronize()
     }
 
     static func translatedPreferenceKey(_ key: String) -> String {
