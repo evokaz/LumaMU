@@ -1,6 +1,6 @@
 # Architecture
 
-BeipMU separates portable domain behavior from AppKit so protocol,
+LumaMU separates portable domain behavior from AppKit so protocol,
 persistence, automation, and rendering logic can be exercised through Swift
 Package Manager tests. The `.app` target is intentionally small and composes
 the package modules with an embedded scripting service.
@@ -9,13 +9,13 @@ the package modules with an embedded scripting service.
 
 ```mermaid
 flowchart TD
-    App["BeipMU app\nApp/main.swift"] --> UI["BeipUI\nAppKit composition"]
-    App --> XPC["BeipScriptService\nembedded XPC service"]
-    UI --> Core["BeipCore\ndomain models and session actor"]
-    UI --> Protocols["BeipProtocols\nnetwork and parsing"]
-    UI --> Automation["BeipAutomation\ninput/output rules"]
-    UI --> Persistence["BeipPersistence\nconfiguration, recovery journal, Atlas"]
-    UI --> Runtime["BeipScriptRuntime\nJavaScript host and XPC client"]
+    App["LumaMU app\nApp/main.swift"] --> UI["LumaUI\nAppKit composition"]
+    App --> XPC["LumaScriptService\nembedded XPC service"]
+    UI --> Core["LumaCore\ndomain models and session actor"]
+    UI --> Protocols["LumaProtocols\nnetwork and parsing"]
+    UI --> Automation["LumaAutomation\ninput/output rules"]
+    UI --> Persistence["LumaPersistence\nconfiguration, recovery journal, Atlas"]
+    UI --> Runtime["LumaScriptRuntime\nJavaScript host and XPC client"]
     Protocols --> Core
     Automation --> Core
     Persistence --> Core
@@ -82,8 +82,8 @@ version replaces it. Mac-only state is stored separately in `Config.mac.json`
 so the portable configuration remains compatible.
 
 `RuntimeStateContext` selects one persistence identity for the process. Release
-builds use `Application Support/BeipMU`, Debug builds use
-`Application Support/BeipMU-Debug`, and UI tests use an explicitly isolated
+builds use `Application Support/LumaMU`, Debug builds use
+`Application Support/LumaMU-Debug`, and UI tests use an explicitly isolated
 temporary directory and preferences suite.
 
 `SessionRecoveryStore` appends checksummed, length-prefixed JSON frames to the
@@ -120,9 +120,9 @@ modules from depending on AppKit.
 
 ## Scripting boundary
 
-`BeipScriptRuntime` defines the JavaScript host snapshot, output operations,
+`LumaScriptRuntime` defines the JavaScript host snapshot, output operations,
 and the XPC protocol. The application sends immutable snapshots to
-`BeipScriptService`; the service evaluates JavaScriptCore code and returns a
+`LumaScriptService`; the service evaluates JavaScriptCore code and returns a
 value, error, and ordered list of operations for the app to replay.
 The script host's `app.Version` and `app.BuildNumber` report the current
 Windows compatibility level, independently of the Mac app's release and
@@ -142,7 +142,7 @@ hardened runtime for both application targets.
 The Swift package tests domain and UI components without launching the full
 application. Test files are grouped by subsystem and behavior so automation,
 legacy-configuration, and AppKit workspace failures can be run and diagnosed
-independently. `BeipTestSupport` supplies a scripted local MU server for
+independently. `LumaTestSupport` supplies a scripted local MU server for
 network and service resilience tests. Deterministic fixtures under
 `Tests/Fixtures/Scale/` exercise large profiles, many concurrent sessions,
 recovery journals, and Atlas round trips; the fixture generator is checked

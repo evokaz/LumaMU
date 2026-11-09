@@ -98,7 +98,7 @@ Match:       ^map (.+) (.+)$
 Replace with: think MAP> Exit: <$1> - Room: <[name(room($1))]> - Return: <$2>
 ```
 
-The alias keyword is `map`, without a leading slash. BeipMU handles text
+The alias keyword is `map`, without a leading slash. LumaMU handles text
 beginning with `/` as a client command before aliases are considered. The
 replacement is ordinary text sent to the server, so **Process commands in
 result** is not required for this alias.

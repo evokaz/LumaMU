@@ -1,11 +1,11 @@
-name: BeipMU
+name: LumaMU
 options:
-  bundleIdPrefix: org.beipmu
+  bundleIdPrefix: org.lumamu
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "26.0"
 packages:
-  BeipModules:
+  LumaModules:
     path: .
 settings:
   base:
@@ -13,24 +13,26 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: 14.0
     ARCHS: "arm64 x86_64"
 targets:
-  BeipMU:
+  LumaMU:
     type: application
     platform: macOS
     sources:
       - path: App
     dependencies:
-      - package: BeipModules
-        product: BeipUI
-      - target: BeipScriptService
+      - package: LumaModules
+        product: LumaUI
+      - target: LumaScriptService
         embed: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.beipmu.BeipMU
-        PRODUCT_NAME: BeipMU
-        MARKETING_VERSION: "0.4.2"
-        CURRENT_PROJECT_VERSION: "6"
+        PRODUCT_BUNDLE_IDENTIFIER: org.lumamu.LumaMU
+        PRODUCT_NAME: LumaMU
+        MARKETING_VERSION: "0.5"
+        CURRENT_PROJECT_VERSION: "7"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: BeipMU
+        INFOPLIST_KEY_CFBundleDisplayName: LumaMU
+        INFOPLIST_KEY_CFBundleIconName: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
         INFOPLIST_KEY_GCSupportsGameMode: NO
         INFOPLIST_KEY_LSSupportsGameMode: NO
@@ -40,11 +42,11 @@ targets:
         SWIFT_STRICT_CONCURRENCY: complete
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: org.beipmu.BeipMU.Debug
+          PRODUCT_BUNDLE_IDENTIFIER: org.lumamu.LumaMU.Debug
     scheme:
       testTargets:
-        - BeipMUXCUITests
-  BeipScriptService:
+        - LumaMUXCUITests
+  LumaScriptService:
     type: xpc-service
     platform: macOS
     sources:
@@ -52,12 +54,12 @@ targets:
         excludes:
           - Info.plist
     dependencies:
-      - package: BeipModules
-        product: BeipScriptRuntime
+      - package: LumaModules
+        product: LumaScriptRuntime
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.beipmu.BeipMU.ScriptService
-        PRODUCT_NAME: BeipScriptService
+        PRODUCT_BUNDLE_IDENTIFIER: org.lumamu.LumaMU.ScriptService
+        PRODUCT_NAME: LumaScriptService
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ScriptService/Info.plist
         CODE_SIGN_STYLE: Automatic
@@ -66,8 +68,8 @@ targets:
         SWIFT_STRICT_CONCURRENCY: complete
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: org.beipmu.BeipMU.Debug.ScriptService
-  BeipMUXCUITests:
+          PRODUCT_BUNDLE_IDENTIFIER: org.lumamu.LumaMU.Debug.ScriptService
+  LumaMUXCUITests:
     type: bundle.ui-testing
     platform: macOS
     sources:
@@ -75,11 +77,11 @@ targets:
         excludes:
           - Baselines
     dependencies:
-      - target: BeipMU
+      - target: LumaMU
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.beipmu.BeipMU.UITests
-        PRODUCT_NAME: BeipMUXCUITests
+        PRODUCT_BUNDLE_IDENTIFIER: org.lumamu.LumaMU.UITests
+        PRODUCT_NAME: LumaMUXCUITests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         SWIFT_STRICT_CONCURRENCY: complete

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-REPORT_PATTERN = re.compile(r"^BEIPMU_SOAK_COMPLETE (?P<values>.+)$", re.MULTILINE)
+REPORT_PATTERN = re.compile(r"^LUMAMU_SOAK_COMPLETE (?P<values>.+)$", re.MULTILINE)
 
 
 def main() -> int:
@@ -82,7 +82,7 @@ def main() -> int:
             summary is not None
             and bool(stacks)
             and all("LNProcessInstanceRegistryClient" in stack for stack in stacks)
-            and all("BeipMU" not in stack for stack in stacks)
+            and all("LumaMU" not in stack for stack in stacks)
         )
         if not known_system_cycle:
             print("full-app leak scan contains an unknown or app-owned leak", file=sys.stderr)

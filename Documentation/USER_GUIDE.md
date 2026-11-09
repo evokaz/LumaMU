@@ -24,7 +24,7 @@ already open matching profile when possible.
 
 ## Work with the workspace
 
-Use the BeipMU menu for new tabs, windows, secondary input or edit windows,
+Use the LumaMU menu for new tabs, windows, secondary input or edit windows,
 input history, images, maps, and character notes. The Tools menu opens the
 alias, trigger, and macro editors as well as their diagnostic windows.
 
@@ -41,7 +41,7 @@ Useful default shortcuts include:
 | Smart Paste | Control-Shift-V |
 | Logging | Command-L |
 
-BeipMU-specific shortcuts can be customized in **Keyboard Shortcuts…** and are
+LumaMU-specific shortcuts can be customized in **Keyboard Shortcuts…** and are
 saved in the macOS sidecar configuration. Leave a shortcut field empty to
 disable it. Conflicts with another shortcut or a fixed native menu command are
 rejected with a prompt naming the conflict. Standard macOS commands such as
@@ -66,7 +66,7 @@ behavior. Changes apply to open windows as they are committed.
 The **Advanced** section contains **Check for updates at startup**, which checks
 GitHub for a newer stable release and offers to open its release page. This is
 off by default. Select **Check for Updates…** there or in either Help menu to
-check manually; manual checks report when BeipMU is current or when GitHub is
+check manually; manual checks report when LumaMU is current or when GitHub is
 unavailable. The section also contains **Reset Configuration…**, which uses the same
 confirmation and factory-reset workflow as `/resetconfig`. It erases profiles,
 automation, preferences, shortcuts, saved tabs and layouts, Restore Logs data, and
@@ -76,13 +76,13 @@ preserved. A confirmed reset closes the current workspace and opens one clean
 
 The **Configuration file** area in **Advanced** provides **Import Config.txt…**
 and **Export Config.txt…**. Import validates the selected file before replacing
-the active portable configuration, then confirms that BeipMU is now using the
+the active portable configuration, then confirms that LumaMU is now using the
 selected file's settings. Exported configurations can contain credentials and
 other private settings in plaintext; the export warning reminds you to store the
 file securely.
 
 Importing a Config.txt newer than the supported Windows version is experimental.
-BeipMU asks for confirmation and warns that the file has not been tested. The
+LumaMU asks for confirmation and warns that the file has not been tested. The
 same warning applies when importing a world, alias, trigger, or macro from a
 newer Config.txt. Accepted full configurations retain their version when saved
 and exported.
@@ -132,10 +132,10 @@ or commands. Automation can be scoped globally or to a world, character, or
 puppet.
 
 Aliases may match slash-prefixed input when the command name is not reserved by
-a built-in BeipMU command. Built-in commands always take precedence, including
+a built-in LumaMU command. Built-in commands always take precedence, including
 usage errors for recognized commands.
 
-JavaScript runs in the embedded `BeipScriptService` XPC service. Each main
+JavaScript runs in the embedded `LumaScriptService` XPC service. Each main
 window communicates with the service through a host snapshot and a controlled
 set of output operations. A three-second watchdog can abandon a stuck request;
 resetting scripting creates a fresh XPC connection and runtime.
@@ -169,7 +169,7 @@ Logs**, then select **Restore Log** for each character whose recent buffer you
 want to retain. The configured size is per character, uses 1,024 bytes per KB,
 and is rounded upward to a 64 KB multiple.
 
-Whenever an opted-in character is opened, BeipMU passively refills its tab with
+Whenever an opted-in character is opened, LumaMU passively refills its tab with
 rendered output, prompts, spawn output, input history, and relevant GMCP state.
 Replay does not run triggers, scripts, media, or network actions and does not
 connect by itself. Buffers survive disconnects, tab closure, normal quit, and
@@ -184,7 +184,7 @@ off for one character, or deleting that character, clears only its buffer.
 The app-owned data directory is:
 
 ```text
-~/Library/Application Support/BeipMU/
+~/Library/Application Support/LumaMU/
 ├── Config.txt
 ├── Config.backup.txt
 ├── Config.mac.json
@@ -198,7 +198,7 @@ The app-owned data directory is:
   as `DockedCaptionFontName` and `DockedCaptionHeight`, remain in the file when
   edited.
 - `Config.backup.txt` is the previous live configuration, written before an
-  atomic update. If the live file cannot be restored, BeipMU attempts recovery
+  atomic update. If the live file cannot be restored, LumaMU attempts recovery
   from this backup.
 - `Config.mac.json` stores Mac-only state such as customized shortcuts and
   restored tab groups.
@@ -206,13 +206,13 @@ The app-owned data directory is:
   server output, sent input, input history, spawn output, and GMCP state.
 
 `/resetconfig` and Settings → Advanced → Reset Configuration… delete only the
-BeipMU-managed state listed above and the active app preferences domain. They
+LumaMU-managed state listed above and the active app preferences domain. They
 do not delete logs, maps, scripts, Atlas files, exported configurations, or
 other user-created files in the Application Support directory. Canceling the
 confirmation leaves all files, windows, preferences, and Restore Log buffers
 unchanged.
 
-Debug builds use `~/Library/Application Support/BeipMU-Debug/` so development
+Debug builds use `~/Library/Application Support/LumaMU-Debug/` so development
 runs do not read or overwrite release data. UI tests use a temporary isolated
 directory.
 

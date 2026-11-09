@@ -1,11 +1,11 @@
-# BeipMU for Mac
+# LumaMU for Mac
 
-BeipMU is a native macOS client for MUDs and other MU* servers. It combines a
+LumaMU is a native macOS client for MUDs and other MU* servers. It combines a
 multi-window AppKit workspace with Telnet and MUD protocol support, profile and
 automation editors, JavaScript scripting, maps, media, logging, and diagnostic
 tools.
 
-This project is a native macOS reimplementation of
+This project is an independent native macOS reimplementation of
 [BeipMU](https://github.com/BeipDev/BeipMU), the Windows MU* client created by
 Bennet. It aims to preserve compatibility with BeipMU's configuration format
 and core functionality while providing a native AppKit interface. The Windows
@@ -15,7 +15,7 @@ GitHub release tags use `v` followed by that version, such as `v0.4` or
 `v0.4.1`.
 
 This macOS reimplementation is maintained independently. Please report issues
-with BeipMU for Mac to this project rather than seeking support from the
+with LumaMU for Mac to this project rather than seeking support from the
 original BeipMU Windows developer.
 
 The current app targets macOS 14 or later. Releases are built as universal
@@ -32,7 +32,7 @@ architecture; the Intel slice is currently untested.
   settings, themes, keyboard customization, and accessibility-aware behavior.
 - Telnet negotiation, GMCP, MCP, Pueblo, ANSI/256/true color, NAWS, TLS, and
   multiple text encodings.
-- Worlds, characters, and puppets backed by a lossless Windows BeipMU-compatible
+- Worlds, characters, and puppets backed by a lossless Windows LumaMU-compatible
   `Config.txt` workspace.
 - Scoped aliases, triggers, macros, variables, delayed commands, spawn windows,
   and automation diagnostics.
@@ -64,7 +64,7 @@ Create a release build and a ZIP under `dist/`:
 ```
 
 The built application is also available at
-`DerivedData/Build/Products/Release/BeipMU.app`. To create a DMG or both
+`DerivedData/Build/Products/Release/LumaMU.app`. To create a DMG or both
 archive formats, use `--format dmg` or `--format both`.
 
 For day-to-day development:
@@ -73,11 +73,11 @@ For day-to-day development:
 ./Scripts/generate-project.sh
 ./Scripts/test.sh
 ./Scripts/test-ui.sh
-xcodebuild -project BeipMU.xcodeproj -scheme BeipMU \
+xcodebuild -project LumaMU.xcodeproj -scheme LumaMU \
   -configuration Debug -derivedDataPath DerivedData build
 ```
 
-`BeipMU.xcodeproj` is generated from `project.yml`; edit the specification and
+`LumaMU.xcodeproj` is generated from `project.yml`; edit the specification and
 regenerate instead of treating the generated project as the source of truth.
 `test.sh` is the complete deterministic package-test gate. During
 scale-specific work, use the quicker focused lane:
@@ -92,15 +92,18 @@ and baseline-recording workflows.
 
 ## First run
 
-1. Open BeipMU and choose **Connection → Connect…**.
+1. Open LumaMU and choose **Connection → Connect…**.
 2. Enter a host and port, or create a saved world and character in
    **Connection → Worlds & Characters…**.
 3. Type server commands in the input field. Client-side commands begin with
    `/`; use `/help` for the built-in list and `//text` to send text beginning
    with a slash.
 
-BeipMU stores its live configuration in
-`~/Library/Application Support/BeipMU/`. The portable `Config.txt` format may
+LumaMU stores its live configuration in
+`~/Library/Application Support/LumaMU/`. On first launch, it copies an existing
+BeipMU or BeipMU-Debug configuration into the matching LumaMU location and
+migrates that app identity's preferences. Existing LumaMU configuration is kept
+as is. The portable `Config.txt` format may
 contain character passwords in plaintext, while the
 Restore Logs journal can contain session output and typed input. Treat the
 live data directory, automatic backup, and exported copies as sensitive.
@@ -114,12 +117,12 @@ scripting, logs, and data locations.
 | --- | --- |
 | `App/` | Minimal application entry point and asset catalog |
 | `ScriptService/` | Embedded XPC service hosting JavaScriptCore |
-| `Sources/BeipCore/` | Shared models, session actor, output history, logging, media, and GMCP state |
-| `Sources/BeipProtocols/` | Network transport and Telnet/ANSI/MCP/Pueblo pipeline |
-| `Sources/BeipAutomation/` | Aliases, triggers, macros, matching, delays, and slash commands |
-| `Sources/BeipPersistence/` | Lossless configuration, Restore Logs, sidecar state, and Atlas files |
-| `Sources/BeipScriptRuntime/` | JavaScript host API and XPC client contract |
-| `Sources/BeipUI/` | AppKit application, workspace, editors, tools, and rendering |
+| `Sources/LumaCore/` | Shared models, session actor, output history, logging, media, and GMCP state |
+| `Sources/LumaProtocols/` | Network transport and Telnet/ANSI/MCP/Pueblo pipeline |
+| `Sources/LumaAutomation/` | Aliases, triggers, macros, matching, delays, and slash commands |
+| `Sources/LumaPersistence/` | Lossless configuration, Restore Logs, sidecar state, and Atlas files |
+| `Sources/LumaScriptRuntime/` | JavaScript host API and XPC client contract |
+| `Sources/LumaUI/` | AppKit application, workspace, editors, tools, and rendering |
 | `Tests/` | Swift package unit, integration, resilience, scale, and performance tests |
 | `UITests/` | XCUITest flows and screenshot baselines |
 | `Benchmarks/` | Standalone output-workspace benchmark |
@@ -139,4 +142,4 @@ the complete verification workflow.
 
 ## License
 
-BeipMU is available under the [MIT License](LICENSE).
+LumaMU is available under the [MIT License](LICENSE).

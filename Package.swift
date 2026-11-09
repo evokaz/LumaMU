@@ -2,34 +2,34 @@
 import PackageDescription
 
 let package = Package(
-    name: "BeipMU",
+    name: "LumaMU",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "BeipCore", targets: ["BeipCore"]),
-        .library(name: "BeipProtocols", targets: ["BeipProtocols"]),
-        .library(name: "BeipPersistence", targets: ["BeipPersistence"]),
-        .library(name: "BeipAutomation", targets: ["BeipAutomation"]),
-        .library(name: "BeipUI", targets: ["BeipUI"]),
-        .library(name: "BeipScriptRuntime", targets: ["BeipScriptRuntime"]),
-        .executable(name: "BeipWorkspaceBenchmark", targets: ["BeipWorkspaceBenchmark"]),
+        .library(name: "LumaCore", targets: ["LumaCore"]),
+        .library(name: "LumaProtocols", targets: ["LumaProtocols"]),
+        .library(name: "LumaPersistence", targets: ["LumaPersistence"]),
+        .library(name: "LumaAutomation", targets: ["LumaAutomation"]),
+        .library(name: "LumaUI", targets: ["LumaUI"]),
+        .library(name: "LumaScriptRuntime", targets: ["LumaScriptRuntime"]),
+        .executable(name: "LumaWorkspaceBenchmark", targets: ["LumaWorkspaceBenchmark"]),
     ],
     targets: [
-        .target(name: "BeipCore"),
+        .target(name: "LumaCore"),
         .target(
-            name: "BeipProtocols",
-            dependencies: ["BeipCore"],
+            name: "LumaProtocols",
+            dependencies: ["LumaCore"],
             linkerSettings: [.linkedFramework("Network"), .linkedFramework("Security")]
         ),
-        .target(name: "BeipPersistence", dependencies: ["BeipCore", "BeipAutomation"]),
-        .target(name: "BeipAutomation", dependencies: ["BeipCore"]),
+        .target(name: "LumaPersistence", dependencies: ["LumaCore", "LumaAutomation"]),
+        .target(name: "LumaAutomation", dependencies: ["LumaCore"]),
         .target(
-            name: "BeipScriptRuntime",
-            dependencies: ["BeipCore"],
+            name: "LumaScriptRuntime",
+            dependencies: ["LumaCore"],
             linkerSettings: [.linkedFramework("JavaScriptCore"), .linkedFramework("Network")]
         ),
         .target(
-            name: "BeipUI",
-            dependencies: ["BeipCore", "BeipProtocols", "BeipPersistence", "BeipAutomation", "BeipScriptRuntime"],
+            name: "LumaUI",
+            dependencies: ["LumaCore", "LumaProtocols", "LumaPersistence", "LumaAutomation", "LumaScriptRuntime"],
             resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -39,21 +39,21 @@ let package = Package(
             ]
         ),
         .target(
-            name: "BeipTestSupport",
-            dependencies: ["BeipCore"],
+            name: "LumaTestSupport",
+            dependencies: ["LumaCore"],
             path: "Tests/Support",
             linkerSettings: [.linkedFramework("Network"), .linkedFramework("Security")]
         ),
         .executableTarget(
-            name: "BeipWorkspaceBenchmark",
-            dependencies: ["BeipCore"],
+            name: "LumaWorkspaceBenchmark",
+            dependencies: ["LumaCore"],
             path: "Benchmarks/WorkspaceBenchmark"
         ),
-        .testTarget(name: "BeipCoreTests", dependencies: ["BeipCore"]),
-        .testTarget(name: "BeipProtocolsTests", dependencies: ["BeipProtocols", "BeipCore", "BeipTestSupport"]),
-        .testTarget(name: "BeipPersistenceTests", dependencies: ["BeipPersistence", "BeipCore", "BeipAutomation", "BeipProtocols"]),
-        .testTarget(name: "BeipAutomationTests", dependencies: ["BeipAutomation", "BeipCore", "BeipTestSupport"]),
-        .testTarget(name: "BeipScriptRuntimeTests", dependencies: ["BeipScriptRuntime", "BeipTestSupport"]),
-        .testTarget(name: "BeipUITests", dependencies: ["BeipUI", "BeipTestSupport"]),
+        .testTarget(name: "LumaCoreTests", dependencies: ["LumaCore"]),
+        .testTarget(name: "LumaProtocolsTests", dependencies: ["LumaProtocols", "LumaCore", "LumaTestSupport"]),
+        .testTarget(name: "LumaPersistenceTests", dependencies: ["LumaPersistence", "LumaCore", "LumaAutomation", "LumaProtocols"]),
+        .testTarget(name: "LumaAutomationTests", dependencies: ["LumaAutomation", "LumaCore", "LumaTestSupport"]),
+        .testTarget(name: "LumaScriptRuntimeTests", dependencies: ["LumaScriptRuntime", "LumaTestSupport"]),
+        .testTarget(name: "LumaUITests", dependencies: ["LumaUI", "LumaTestSupport"]),
     ]
 )

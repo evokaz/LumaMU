@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: Scripts/package-release.sh [--format zip|dmg|both]
 
-Build and package BeipMU for direct distribution. The default format is zip.
+Build and package LumaMU for direct distribution. The default format is zip.
 EOF
 }
 
@@ -54,8 +54,8 @@ distribution="$repo_dir/dist"
 cd "$repo_dir"
 ./Scripts/generate-project.sh
 xcodebuild \
-  -project BeipMU.xcodeproj \
-  -scheme BeipMU \
+  -project LumaMU.xcodeproj \
+  -scheme LumaMU \
   -configuration Release \
   -derivedDataPath "$derived_data" \
   CODE_SIGNING_ALLOWED=NO \
@@ -63,10 +63,10 @@ xcodebuild \
   ONLY_ACTIVE_ARCH=NO \
   build
 
-app="$derived_data/Build/Products/Release/BeipMU.app"
+app="$derived_data/Build/Products/Release/LumaMU.app"
 test -d "$app"
-main_executable="$app/Contents/MacOS/BeipMU"
-script_service_executable="$app/Contents/XPCServices/BeipScriptService.xpc/Contents/MacOS/BeipScriptService"
+main_executable="$app/Contents/MacOS/LumaMU"
+script_service_executable="$app/Contents/XPCServices/LumaScriptService.xpc/Contents/MacOS/LumaScriptService"
 test -f "$main_executable"
 test -f "$script_service_executable"
 
@@ -76,11 +76,11 @@ strip -S "$main_executable"
 strip -S "$script_service_executable"
 codesign --force --deep --sign - "$app"
 mkdir -p "$distribution"
-zip_name="BeipMU-macOS-universal.zip"
-dmg_name="BeipMU-macOS-universal.dmg"
+zip_name="LumaMU-macOS-universal.zip"
+dmg_name="LumaMU-macOS-universal.dmg"
 zip_path="$distribution/$zip_name"
 dmg_path="$distribution/$dmg_name"
-staging=$(mktemp -d "${TMPDIR:-/tmp}/beipmu-release.XXXXXX")
+staging=$(mktemp -d "${TMPDIR:-/tmp}/lumamu-release.XXXXXX")
 mounted_dmg=
 
 cleanup() {
@@ -123,7 +123,7 @@ verify_distributable_app() {
 }
 
 verify_distributable_app "$app" "Release app"
-ditto "$app" "$staging/BeipMU.app"
+ditto "$app" "$staging/LumaMU.app"
 cp "$repo_dir/Documentation/DISTRIBUTION.md" "$staging/INSTALL.md"
 cp "$repo_dir/LICENSE" "$staging/LICENSE"
 
@@ -146,7 +146,7 @@ if [ "$format" = zip ] || [ "$format" = both ]; then
   mkdir "$zip_verification"
   ditto -x -k "$zip_path" "$zip_verification"
   test -f "$zip_verification/LICENSE"
-  verify_distributable_app "$zip_verification/BeipMU.app" "$zip_name"
+  verify_distributable_app "$zip_verification/LumaMU.app" "$zip_name"
   echo "Created $zip_path"
   create_checksum "$zip_name"
 fi
@@ -154,11 +154,11 @@ fi
 if [ "$format" = dmg ] || [ "$format" = both ]; then
   dmg_staging="$staging/dmg"
   mkdir "$dmg_staging"
-  ditto "$app" "$dmg_staging/BeipMU.app"
+  ditto "$app" "$dmg_staging/LumaMU.app"
   cp "$repo_dir/LICENSE" "$dmg_staging/LICENSE"
   ln -s /Applications "$dmg_staging/Applications"
   hdiutil create \
-    -volname "BeipMU" \
+    -volname "LumaMU" \
     -srcfolder "$dmg_staging" \
     -ov \
     -format UDZO \
@@ -172,7 +172,7 @@ if [ "$format" = dmg ] || [ "$format" = both ]; then
     "$dmg_path" >/dev/null
   mounted_dmg="$dmg_verification"
   test -f "$dmg_verification/LICENSE"
-  verify_distributable_app "$dmg_verification/BeipMU.app" "$dmg_name"
+  verify_distributable_app "$dmg_verification/LumaMU.app" "$dmg_name"
   hdiutil detach "$mounted_dmg" >/dev/null
   mounted_dmg=
   echo "Created $dmg_path"

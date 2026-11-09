@@ -58,7 +58,7 @@ public struct MUServerAction: Codable, Sendable {
 
 public final class ScriptedMUServer: @unchecked Sendable {
     private let listener: NWListener
-    private let queue = DispatchQueue(label: "org.beipmu.scripted-server")
+    private let queue = DispatchQueue(label: "org.lumamu.scripted-server")
     private let lock = NSLock()
     private var listenerContinuation: CheckedContinuation<UInt16, Error>?
     private var connectionContinuation: CheckedContinuation<NWConnection, Error>?

@@ -4,19 +4,19 @@ set -eu
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo_dir"
 
-swift build -c release --product BeipWorkspaceBenchmark
+swift build -c release --product LumaWorkspaceBenchmark
 bin_dir=$(swift build -c release --show-bin-path)
-benchmark="$bin_dir/BeipWorkspaceBenchmark"
-report_only=${BEIPMU_PERFORMANCE_REPORT_ONLY:-0}
+benchmark="$bin_dir/LumaWorkspaceBenchmark"
+report_only=${LUMAMU_PERFORMANCE_REPORT_ONLY:-0}
 case "$report_only" in
     0) benchmark_mode="" ;;
     1) benchmark_mode="--report-only" ;;
-    *) echo "BEIPMU_PERFORMANCE_REPORT_ONLY must be 0 or 1" >&2; exit 2 ;;
+    *) echo "LUMAMU_PERFORMANCE_REPORT_ONLY must be 0 or 1" >&2; exit 2 ;;
 esac
 
 echo "Workspace throughput and resident-memory run"
-if [ -n "${BEIPMU_EVIDENCE_DIR:-}" ]; then
-    metrics_dir="$BEIPMU_EVIDENCE_DIR/workspace-benchmark"
+if [ -n "${LUMAMU_EVIDENCE_DIR:-}" ]; then
+    metrics_dir="$LUMAMU_EVIDENCE_DIR/workspace-benchmark"
     if [ -e "$metrics_dir" ]; then
         echo "Evidence destination already exists: $metrics_dir" >&2
         exit 2
@@ -24,7 +24,7 @@ if [ -n "${BEIPMU_EVIDENCE_DIR:-}" ]; then
     mkdir -p "$metrics_dir"
     preserve_metrics=1
 else
-    metrics_dir=$(mktemp -d /tmp/beipmu-workspace-benchmark.XXXXXX)
+    metrics_dir=$(mktemp -d /tmp/lumamu-workspace-benchmark.XXXXXX)
     preserve_metrics=0
 fi
 metrics_file="$metrics_dir/time.txt"
@@ -44,7 +44,7 @@ cat "$report_file"
 cat "$metrics_file"
 
 peak_resident=$(awk '/maximum resident set size/ { print $1 }' "$metrics_file")
-peak_resident_limit=${BEIPMU_BENCHMARK_MAX_RSS_BYTES:-134217728}
+peak_resident_limit=${LUMAMU_BENCHMARK_MAX_RSS_BYTES:-134217728}
 if [ "$report_only" = "0" ] && { [ -z "$peak_resident" ] || [ "$peak_resident" -gt "$peak_resident_limit" ]; }; then
     echo "Workspace benchmark exceeded the $peak_resident_limit-byte RSS budget" >&2
     exit 1

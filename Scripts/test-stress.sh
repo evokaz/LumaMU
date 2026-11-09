@@ -3,14 +3,14 @@ set -eu
 
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 module_cache="$repo_dir/.build/ModuleCache"
-iterations=${BEIPMU_STRESS_ITERATIONS:-3}
-workers=${BEIPMU_STRESS_WORKERS:-4}
+iterations=${LUMAMU_STRESS_ITERATIONS:-3}
+workers=${LUMAMU_STRESS_WORKERS:-4}
 
 case "$iterations" in
-    ''|*[!0-9]*|0) echo "BEIPMU_STRESS_ITERATIONS must be a positive integer" >&2; exit 2 ;;
+    ''|*[!0-9]*|0) echo "LUMAMU_STRESS_ITERATIONS must be a positive integer" >&2; exit 2 ;;
 esac
 case "$workers" in
-    ''|*[!0-9]*|0) echo "BEIPMU_STRESS_WORKERS must be a positive integer" >&2; exit 2 ;;
+    ''|*[!0-9]*|0) echo "LUMAMU_STRESS_WORKERS must be a positive integer" >&2; exit 2 ;;
 esac
 
 mkdir -p "$module_cache"

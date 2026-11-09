@@ -1,4 +1,4 @@
-import BeipCore
+import LumaCore
 import Darwin
 import Foundation
 
@@ -46,7 +46,7 @@ private struct BenchmarkConfiguration {
     }
 
     static let usage = """
-    Usage: BeipWorkspaceBenchmark [options]
+    Usage: LumaWorkspaceBenchmark [options]
       --lines N                       Lines to append (default: 250000)
       --history-limit N               Retained line bound (default: 10000)
       --queries N                     Viewport index queries (default: 100000)
@@ -164,10 +164,10 @@ do {
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     print(String(decoding: try encoder.encode(report), as: UTF8.self))
     if !report.passed {
-        fputs("BeipWorkspaceBenchmark: retention or throughput budget failed\n", stderr)
+        fputs("LumaWorkspaceBenchmark: retention or throughput budget failed\n", stderr)
         Darwin.exit(EXIT_FAILURE)
     }
 } catch {
-    fputs("BeipWorkspaceBenchmark: \(error)\n", stderr)
+    fputs("LumaWorkspaceBenchmark: \(error)\n", stderr)
     Darwin.exit(EXIT_FAILURE)
 }

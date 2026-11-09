@@ -1,5 +1,5 @@
-import BeipCore
-import BeipScriptRuntime
+import LumaCore
+import LumaScriptRuntime
 import Foundation
 
 private final class EvaluationReply: @unchecked Sendable {

@@ -1,4 +1,4 @@
-import BeipUI
+import LumaUI
 
-BeipApplication.run()
+LumaApplication.run()
 
