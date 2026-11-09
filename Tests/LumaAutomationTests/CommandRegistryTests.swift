@@ -13,8 +13,13 @@ final class CommandRegistryTests: XCTestCase {
 
     func testCommandOutcomes() {
         let registry = CommandRegistry()
-        XCTAssertEqual(registry.parse("/ai explain this", variables: [:]), .ai("explain this"))
-        XCTAssertEqual(registry.parse("/ai", variables: [:]), .ai(nil))
+        XCTAssertFalse(CommandRegistry.knownCommands.contains("ai"))
+        XCTAssertFalse(CommandRegistry.knownCommands.map { "/" + $0 }.contains("/ai"))
+        XCTAssertFalse(CommandRegistry.commandHelp.contains("/ai"))
+        XCTAssertEqual(
+            registry.parse("/ai explain this", variables: [:]),
+            .unrecognizedCommand("Unrecognized Command, use // to send text directly to the mu*, /help for a list of commands, or set 'Send unrecognized commands' in settings/input window")
+        )
         XCTAssertEqual(registry.parse("/gag danger", variables: [:]), .gag("danger"))
         XCTAssertEqual(registry.parse("/grab #1/description", variables: [:]), .grab(object: "#1", property: "description"))
         XCTAssertEqual(registry.parse("/recall 12 warning", variables: [:]), .recall(lineCount: 12, search: "warning"))

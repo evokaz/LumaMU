@@ -402,8 +402,11 @@ enum WorkspacePreferencesStore {
 
     static func load(defaults suppliedDefaults: UserDefaults? = nil) -> WorkspacePreferences {
         let defaults = suppliedDefaults ?? activeDefaults
-        guard let data = defaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode(WorkspacePreferences.self, from: data) else {
+        guard let storedData = defaults.data(forKey: key) else {
+            return .init()
+        }
+        let (data, migratedLayouts) = removingLegacyAIPanes(from: storedData)
+        guard let decoded = try? JSONDecoder().decode(WorkspacePreferences.self, from: data) else {
             return .init()
         }
         var result = decoded
@@ -439,10 +442,98 @@ enum WorkspacePreferencesStore {
         result.tabInputWindowSettings = result.tabInputWindowSettings.mapValues {
             .init(usesGlobalSettings: $0.usesGlobalSettings, settings: $0.settings.normalized)
         }
-        if needsMigration {
+        if needsMigration || migratedLayouts {
             save(result, defaults: defaults)
         }
         return result
+    }
+
+    /// Removes retired AI pane nodes before WorkspacePaneKind decoding. This
+    /// keeps the rest of a saved preferences document readable after the pane
+    /// kind has been removed from the active model.
+    private static func removingLegacyAIPanes(from data: Data) -> (Data, Bool) {
+        guard var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return (data, false)
+        }
+        var changed = false
+        if let layout = object["workspaceLayout"], containsLegacyAIPane(in: layout) {
+            object["workspaceLayout"] = removingLegacyAIPanes(from: layout) ?? defaultLayoutJSON
+            changed = true
+        }
+        if var layouts = object["workspaceLayouts"] as? [String: Any] {
+            for (key, layout) in layouts where containsLegacyAIPane(in: layout) {
+                layouts[key] = removingLegacyAIPanes(from: layout) ?? defaultLayoutJSON
+                changed = true
+            }
+            if changed { object["workspaceLayouts"] = layouts }
+        }
+        guard changed,
+              JSONSerialization.isValidJSONObject(object),
+              let rewritten = try? JSONSerialization.data(withJSONObject: object) else {
+            return (data, false)
+        }
+        return (rewritten, true)
+    }
+
+    private static var defaultLayoutJSON: Any {
+        guard let data = try? JSONEncoder().encode(WorkspaceLayoutNode.tabbedRight),
+              let value = try? JSONSerialization.jsonObject(with: data) else {
+            return ["pane": ["_0": "main"]]
+        }
+        return value
+    }
+
+    private static func containsLegacyAIPane(in value: Any) -> Bool {
+        guard let node = value as? [String: Any] else { return false }
+        if let pane = node["pane"] as? [String: Any],
+           (pane["_0"] as? String ?? pane["value"] as? String) == "ai" {
+            return true
+        }
+        if let tabs = node["tabs"] as? [String: Any],
+           (tabs["panes"] as? [String])?.contains("ai") == true {
+            return true
+        }
+        if let split = node["split"] as? [String: Any] {
+            return (split["first"].map(containsLegacyAIPane(in:)) ?? false)
+                || (split["second"].map(containsLegacyAIPane(in:)) ?? false)
+        }
+        return false
+    }
+
+    private static func removingLegacyAIPanes(from value: Any) -> Any? {
+        guard var node = value as? [String: Any] else { return value }
+        if let pane = node["pane"] as? [String: Any] {
+            let name = pane["_0"] as? String ?? pane["value"] as? String
+            return name == "ai" ? nil : value
+        }
+        if var tabs = node["tabs"] as? [String: Any],
+           let panes = tabs["panes"] as? [String] {
+            let retained = panes.filter { $0 != "ai" }
+            guard !retained.isEmpty else { return nil }
+            if retained.count == 1 {
+                return ["pane": ["_0": retained[0]]]
+            }
+            let selected = tabs["selected"] as? String
+            tabs["panes"] = retained
+            tabs["selected"] = selected.flatMap { retained.contains($0) ? $0 : nil } ?? retained[0]
+            node["tabs"] = tabs
+            return node
+        }
+        if var split = node["split"] as? [String: Any] {
+            let first = split["first"].flatMap(removingLegacyAIPanes(from:))
+            let second = split["second"].flatMap(removingLegacyAIPanes(from:))
+            switch (first, second) {
+            case let (first?, second?):
+                split["first"] = first
+                split["second"] = second
+                node["split"] = split
+                return node
+            case let (first?, nil): return first
+            case let (nil, second?): return second
+            case (nil, nil): return nil
+            }
+        }
+        return value
     }
 
     static func save(_ preferences: WorkspacePreferences, defaults suppliedDefaults: UserDefaults? = nil) {

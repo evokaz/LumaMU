@@ -58,18 +58,6 @@ public struct LegacyConfigurationProjection: Sendable, Equatable {
         }
     }
 
-    /// Global Windows AI settings. The document remains the source of truth;
-    /// this typed view supplies defaults to the Mac AI window.
-    public struct GlobalAISettings: Sendable, Equatable {
-        public var server: String
-        public var model: String
-
-        public init(server: String = "", model: String = "") {
-            self.server = server
-            self.model = model
-        }
-    }
-
     public struct Server: Sendable, Equatable {
         public var profile: ServerProfile
         public var characters: [CharacterProfile]
@@ -166,7 +154,6 @@ public struct LegacyConfigurationProjection: Sendable, Equatable {
     public var settings: ConnectionSettings
     public var ansi: ANSISettings
     public var scripting: Scripting
-    public var globalAI: GlobalAISettings
     public var logging: SessionLogOptions
     public var loggingPath: String
     public var servers: [Server]
@@ -194,11 +181,6 @@ public struct LegacyConfigurationProjection: Sendable, Equatable {
         scripting = .init(
             startupPath: document.rootValue("ScriptStartup") ?? "",
             debugEnabled: document.rootBool("ScriptDebug") ?? false
-        )
-        let aiNodes = document.firstBlock(named: "AI")?.children
-        globalAI = .init(
-            server: aiNodes?.value("Server") ?? "",
-            model: aiNodes?.value("Model") ?? ""
         )
         let loggingNodes = connections.properties(named: "Logging")
         logging = Self.loggingOptions(from: loggingNodes)
@@ -240,9 +222,7 @@ public struct LegacyConfigurationProjection: Sendable, Equatable {
                 mcmp: children.bool("MCMP") ?? false,
                 gmcpWebViewPolicy: children.value("GMCP_WebView").flatMap(Int.init).flatMap(ServerWebViewPolicy.init(rawValue:)) ?? .ask,
                 sendNAWSOnResize: children.bool("NAWSOnResize") ?? false,
-                limitTelnetCharset: children.bool("LimitTelnetCharset") ?? false,
-                aiEndpoint: (children.value("AIEndpoint") ?? children.value("AI")).flatMap(URL.init(string:)),
-                aiModel: children.value("AIModel") ?? ""
+                limitTelnetCharset: children.bool("LimitTelnetCharset") ?? false
             )
             let characterNodes = children.firstBlock(named: "Characters")?.children ?? []
             let namedCharacters = characterNodes.namedBlocks()
@@ -512,19 +492,6 @@ public struct LegacyConfigurationProjection: Sendable, Equatable {
                     Self.flag(enabled), default: Self.flag(defaultValue),
                     at: base + [name], quoted: false, in: &result
                 )
-            }
-            // AIEndpoint/AIModel are Mac projection extensions, not v331
-            // properties. Update pre-existing syntax so existing Mac profiles
-            // remain editable, but never introduce either field into a
-            // Windows configuration.
-            if result.value(at: base + ["AIEndpoint"]) != nil {
-                try result.upsertValue(
-                    server.profile.aiEndpoint?.absoluteString ?? "",
-                    at: base + ["AIEndpoint"]
-                )
-            }
-            if result.value(at: base + ["AIModel"]) != nil {
-                try result.upsertValue(server.profile.aiModel, at: base + ["AIModel"])
             }
             try Self.upsert(
                 String((server.profile.gmcpWebViewPolicy ?? .ask).rawValue), default: "2",

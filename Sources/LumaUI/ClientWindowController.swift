@@ -817,7 +817,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
     private let delayScheduler = DelayScheduler()
     private let scriptService = ScriptServiceClient()
     private let runsScriptServices: Bool
-    private let aiClient = AIClient()
     private let triggerEngine = TriggerEngine()
     private let speechSynthesizer = AVSpeechSynthesizer()
     private var scriptSounds: [NSSound] = []
@@ -839,9 +838,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
     private var currentPuppet: PuppetProfile?
     private weak var puppetMaster: ClientWindowController?
     private var puppetChildren: [UUID: ClientWindowController] = [:]
-    private var aiWindow: AIWindowController?
-    private var aiRequestTask: Task<Void, Never>?
-    private var preservingAIPlacement = false
     private var grabPrefix: String?
     private var secondaryInputWindows: [SecondaryInputWindowController] = []
     private var isInputHistoryPaneVisible = false
@@ -1203,7 +1199,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         automationDebugWindows.values.forEach { $0.close() }
         networkDebugWindow?.close()
         scriptDebugWindow?.close()
-        closeAIWindow(preservingDockPlacement: false)
         loggingCoordinator.stopAll(announcing: false)
         if runsScriptServices {
             Task { [scriptService] in await scriptService.stopAsyncOutputDelivery() }
@@ -1261,8 +1256,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         suppressPersistence = true
         suppressSessionData = true
         dockController?.prepareForOwnerClose()
-        aiRequestTask?.cancel()
-        aiRequestTask = nil
     }
 
     func tabStateDidChange() {
@@ -2414,7 +2407,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         input.applyTheme(palette)
         inputHistoryPane.applyTheme(palette)
         dockController?.applyTheme(palette)
-        aiWindow?.applyTheme(palette)
         secondaryInputWindows.forEach { $0.applyTheme(palette) }
         editWindows.forEach { $0.applyTheme(palette) }
         mcpStatusWindow?.applyTheme(palette)
@@ -2873,7 +2865,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         saveAtlasSurfacePreferences()
         closeAtlasSurface(preservingDockPlacement: true)
         closeWebViews()
-        closeAIWindow(preservingDockPlacement: true)
         stopCurrentSessionAndPersistStatistics()
         if !canResumeRecoveredSession { outputImageLoader.resetForNewSession() }
         if !canResumeRecoveredSession { recoveryCoordinator.discard() }
@@ -3979,125 +3970,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         Task { [triggerEngine] in await triggerEngine.resetRuntimeState() }
     }
 
-    private func showAIWindow(prompt: String? = nil) {
-        let controller: AIWindowController
-        let isNew: Bool
-        if let aiWindow {
-            controller = aiWindow
-            isNew = false
-        } else {
-            controller = AIWindowController(profileKey: notesKey)
-            isNew = true
-            controller.onClose = { [weak self, weak controller] in
-                guard let self, self.aiWindow === controller else { return }
-                if !self.preservingAIPlacement {
-                    self.dockController.undockPane(.ai)
-                }
-                self.aiWindow = nil
-            }
-            controller.onDockRequest = { [weak self, weak controller] side in
-                guard let self, let controller else { return }
-                self.dockAIWindow(controller, side: side)
-            }
-            controller.onSubmit = { [weak self, weak controller] value in
-                guard let self else { return }
-                let world = self.currentServer
-                let globalAI = self.profileLibrary.workspace.projection.globalAI
-                let configuration = AIConfiguration.resolve(
-                    worldEndpoint: world?.aiEndpoint,
-                    worldModel: world?.aiModel ?? "",
-                    globalOllamaServer: globalAI.server,
-                    globalModel: globalAI.model
-                )
-                self.aiRequestTask?.cancel()
-                self.aiRequestTask = Task {
-                    do {
-                        let result = try await self.aiClient.request(
-                            .init(prompt: value),
-                            configuration: configuration,
-                            apiKey: ProcessInfo.processInfo.environment["LUMAMU_AI_API_KEY"]
-                        )
-                        guard !Task.isCancelled else { return }
-                        controller?.showResponse(result, for: value)
-                    } catch is CancellationError {
-                        return
-                    } catch {
-                        guard !Task.isCancelled else { return }
-                        controller?.showError(error.localizedDescription)
-                    }
-                }
-            }
-            aiWindow = controller
-        }
-        let globalAI = profileLibrary.workspace.projection.globalAI
-        let configuration = AIConfiguration.resolve(
-            worldEndpoint: currentServer?.aiEndpoint,
-            worldModel: currentServer?.aiModel ?? "",
-            globalOllamaServer: globalAI.server,
-            globalModel: globalAI.model
-        )
-        let endpoint: URL?
-        switch configuration.backend {
-        case let .providerNeutral(value): endpoint = value
-        case let .ollama(server): endpoint = try? AIClient.ollamaGenerateEndpoint(for: server)
-        }
-        controller.updateEndpoint(endpoint)
-        controller.applyTheme(preferences.theme.palette)
-        if isNew {
-            presentAIWindow(controller)
-        } else if !controller.isDocked {
-            controller.showFloating(self)
-        }
-        if let prompt, !prompt.isEmpty {
-            controller.submitPrompt(prompt)
-        }
-    }
-
-    private func presentAIWindow(_ controller: AIWindowController) {
-        guard !controller.isDocked else { return }
-        let view = controller.contentViewForDocking()
-        if dockController.restorePane(
-            .ai,
-            view: view,
-            title: "AI",
-            onUndock: { [weak self, weak controller] in
-                guard let self, let controller else { return }
-                self.dockController.undockPane(.ai)
-                controller.showFloating(self)
-            }
-        ) {
-            return
-        }
-        dockAIWindow(controller, side: .bottom)
-    }
-
-    private func dockAIWindow(_ controller: AIWindowController, side: WebViewDockSide) {
-        dockController.dockPane(
-            .ai,
-            view: controller.contentViewForDocking(),
-            title: "AI",
-            side: side,
-            onUndock: { [weak self, weak controller] in
-                guard let self, let controller else { return }
-                self.dockController.undockPane(.ai)
-                controller.showFloating(self)
-            }
-        )
-    }
-
-    private func closeAIWindow(preservingDockPlacement: Bool) {
-        guard let controller = aiWindow else { return }
-        aiRequestTask?.cancel()
-        aiRequestTask = nil
-        preservingAIPlacement = preservingDockPlacement
-        if preservingDockPlacement, controller.isDocked {
-            dockController.releasePane(.ai)
-        }
-        controller.closeSurface()
-        preservingAIPlacement = false
-        aiWindow = nil
-    }
-
     private func recallOutput(lineCount: Int, search: String) {
         let retained = output.retainedLines
         let start = max(0, retained.count - lineCount)
@@ -4555,7 +4427,6 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
             NSApplication.shared.sendAction(#selector(ApplicationDelegate.newTab(_:)), to: nil, from: nil)
         case let .newInput(prefix, unique): showNewInputWindow(prefix: prefix, unique: unique)
         case let .newEdit(options): showNewEditWindow(options: options)
-        case let .ai(prompt): showAIWindow(prompt: prompt)
         case let .gag(text):
             do {
                 _ = try profileLibrary.mutate { try $0.addOrActivateGlobalGag(text) }

@@ -23,6 +23,8 @@ Connections {
   Shortcuts {
     LambdaMOO {
       Host="lambda.moo.mud.org:8888"
+      AIEndpoint="https://legacy-ai.example.test/generate"
+      AIModel="legacy-world-model"
       FutureWorld="preserve world extension"
       Characters {
         Guest {

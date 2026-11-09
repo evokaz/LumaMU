@@ -47,9 +47,6 @@ final class ConfigurationManagerWindowControllerTests: XCTestCase {
         XCTAssertTrue(detailScroll.contentView.bounds.intersects(
             detailScroll.contentView.convert(worldName.bounds, from: worldName)
         ))
-        let identifiers = Set(recursiveSubviews(of: content).compactMap { $0.accessibilityIdentifier() })
-        XCTAssertFalse(identifiers.contains("worldAIEndpoint"))
-        XCTAssertFalse(identifiers.contains("worldAIModel"))
     }
 
     func testCharacterFormUsesAccessibleNativeControls() throws {

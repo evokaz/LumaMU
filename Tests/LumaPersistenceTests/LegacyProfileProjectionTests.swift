@@ -184,7 +184,7 @@ final class LegacyProfileProjectionTests: XCTestCase {
         XCTAssertTrue(projection.automaticLog(for: server.profile, character: character)?.appendsDate == true)
     }
 
-    func testPuppetAutomationAndAIProfileRoundTrip() throws {
+    func testPuppetAutomationAndLegacyAIFieldsStayInertAndRoundTrip() throws {
         let source = """
         Version=331
         Connections {
@@ -215,8 +215,7 @@ final class LegacyProfileProjectionTests: XCTestCase {
         let server = try XCTUnwrap(workspace.servers.first)
         let character = try XCTUnwrap(server.characters.first)
         let puppet = try XCTUnwrap(character.puppets.first)
-        XCTAssertEqual(server.profile.aiEndpoint?.absoluteString, "https://ai.example.test/generate")
-        XCTAssertEqual(server.profile.aiModel, "test-model")
+        XCTAssertFalse(Mirror(reflecting: server.profile).children.contains { $0.label == "aiEndpoint" || $0.label == "aiModel" })
 
         let groups = workspace.projection.automationGroups(for: server.profile, character: character, puppet: puppet)
         XCTAssertEqual(try AliasEngine.process("north", groups: groups.aliases, variables: [:]).text, "scout north")
@@ -232,15 +231,7 @@ final class LegacyProfileProjectionTests: XCTestCase {
         let rendered = try workspace.renderedDocument().serialized()
         XCTAssertTrue(rendered.contains("scout south"))
         XCTAssertTrue(rendered.contains("AIEndpoint=\"https://ai.example.test/generate\""))
-
-        try workspace.updateServer(id: try XCTUnwrap(workspace.servers.first?.profile.id)) {
-            $0.profile.aiEndpoint = nil
-            $0.profile.aiModel = ""
-        }
-        let cleared = try workspace.renderedDocument()
-        let reloaded = try LegacyConfigurationProjection(document: cleared)
-        XCTAssertNil(reloaded.servers.first?.profile.aiEndpoint)
-        XCTAssertEqual(reloaded.servers.first?.profile.aiModel, "")
+        XCTAssertTrue(rendered.contains("AIModel=\"test-model\""))
     }
 
     func testTypedProjectionUsesWindowsDefaultsAndPortableSettings() throws {

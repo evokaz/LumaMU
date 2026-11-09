@@ -171,30 +171,6 @@ final class ClientLayoutTests: XCTestCase {
     }
 
     @MainActor
-    func testAIWindowUsesNativeAccessibleSurfaceAndProfileState() throws {
-        let controller = AIWindowController(profileKey: "ai-profile")
-        controller.updateEndpoint(URL(string: "https://example.invalid/ai")!)
-        controller.showResponse("answer", for: "question")
-        controller.showWindow(nil)
-
-        XCTAssertEqual(controller.window?.title, "AI")
-        XCTAssertNotNil(controller.window?.contentView)
-        let dockedView = controller.contentViewForDocking()
-        let descendants = WorkspaceUITestSupport.recursiveSubviews(of: dockedView)
-        XCTAssertTrue(controller.isDocked)
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiPrompt" })
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiResponse" })
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiEndpoint" })
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiStatus" })
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiSend" })
-        XCTAssertTrue(descendants.contains { $0.accessibilityIdentifier() == "aiClear" })
-        controller.showFloating(nil)
-        XCTAssertFalse(controller.isDocked)
-
-        controller.close()
-    }
-
-    @MainActor
     func testPuppetWindowAttachesWithoutCreatingASecondNetworkSession() throws {
         let library = ProfileLibrary(workspace: try .empty(isDirty: false))
         let master = ClientWindowController(profileLibrary: library)

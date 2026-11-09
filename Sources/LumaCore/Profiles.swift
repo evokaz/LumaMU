@@ -24,10 +24,6 @@ public struct ServerProfile: Identifiable, Sendable, Hashable, Codable {
     public var gmcpWebViewPolicy: ServerWebViewPolicy?
     public var sendNAWSOnResize: Bool
     public var limitTelnetCharset: Bool
-    /// Optional provider-neutral HTTP endpoint used by the native `/ai`
-    /// window. It overrides the global Windows Ollama settings for this world.
-    public var aiEndpoint: URL?
-    public var aiModel: String
 
     public init(
         id: UUID = UUID(),
@@ -46,9 +42,7 @@ public struct ServerProfile: Identifiable, Sendable, Hashable, Codable {
         mcmp: Bool = false,
         gmcpWebViewPolicy: ServerWebViewPolicy = .ask,
         sendNAWSOnResize: Bool = false,
-        limitTelnetCharset: Bool = false,
-        aiEndpoint: URL? = nil,
-        aiModel: String = ""
+        limitTelnetCharset: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -67,8 +61,6 @@ public struct ServerProfile: Identifiable, Sendable, Hashable, Codable {
         self.gmcpWebViewPolicy = gmcpWebViewPolicy
         self.sendNAWSOnResize = sendNAWSOnResize
         self.limitTelnetCharset = limitTelnetCharset
-        self.aiEndpoint = aiEndpoint
-        self.aiModel = aiModel
     }
 }
 

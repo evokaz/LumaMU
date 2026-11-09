@@ -3,28 +3,6 @@ import XCTest
 
 final class AdvancedGMCPTests: XCTestCase {
 
-    func testAIResponseShapesAndConfiguredPrompt() throws {
-        XCTAssertEqual(
-            AIClient.decodeText(Data(#"{"response":"hello"}"#.utf8)),
-            "hello"
-        )
-        XCTAssertEqual(
-            AIClient.decodeText(Data(#"{"choices":[{"message":{"content":"world"}}]}"#.utf8)),
-            "world"
-        )
-        XCTAssertNil(AIClient.decodeText(Data("{}".utf8)))
-    }
-
-    func testAIClientRejectsNonHTTPURLs() async {
-        let client = AIClient()
-        do {
-            _ = try await client.request(.init(prompt: "hello"), endpoint: URL(string: "file:///tmp/ai"))
-            XCTFail("Expected an invalid endpoint error")
-        } catch {
-            XCTAssertEqual(error as? AIClientError, .invalidEndpoint)
-        }
-    }
-
     func testMutableTileEditorSupportsUndoRedoAndWireEncoding() throws {
         let map = GMCPTileMap(name: "edit", columns: 2, rows: 2, encoding: .hex8, tiles: [1, 2, 3, 4])
         var editor = TileMapEditor(map: map)

@@ -267,4 +267,63 @@ final class PreferencePersistenceTests: XCTestCase {
         }
         XCTAssertEqual(fraction, 0.85)
     }
+
+    func testRetiredAILayoutsArePrunedBeforeDecodingAndSavedIdempotently() throws {
+        let isolatedDefaults = try WorkspaceUITestSupport.makeIsolatedDefaults()
+        let suiteName = isolatedDefaults.suiteName
+        let defaults = isolatedDefaults.defaults
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        func pane(_ value: String) -> [String: Any] { ["pane": ["_0": value]] }
+        func tabs(_ values: [String], selected: String) -> [String: Any] {
+            ["tabs": ["panes": values, "selected": selected]]
+        }
+        func split(_ first: Any, _ second: Any) -> [String: Any] {
+            ["split": ["axis": "columns", "fraction": 0.7, "first": first, "second": second]]
+        }
+
+        let legacy = [
+            "outputHistoryLimit": 2_100,
+            "showsTimestamps": true,
+            "characterNotes": ["world/character": "keep this note"],
+            "workspaceLayout": split(pane("main"), tabs(["notes", "ai", "diagnostics"], selected: "ai")),
+            "workspaceLayouts": [
+                "world/empty-split": split(pane("main"), pane("ai")),
+                "world/ai-only": tabs(["ai"], selected: "ai"),
+            ],
+        ] as [String: Any]
+        defaults.set(try JSONSerialization.data(withJSONObject: legacy), forKey: "LumaMU.WorkspacePreferences.v1")
+
+        let migrated = WorkspacePreferencesStore.load(defaults: defaults)
+        XCTAssertEqual(migrated.outputHistoryLimit, 2_100)
+        XCTAssertTrue(migrated.showsTimestamps)
+        XCTAssertEqual(migrated.characterNotes["world/character"], "keep this note")
+        XCTAssertEqual(
+            migrated.workspaceLayout,
+            .split(
+                axis: .columns,
+                fraction: 0.7,
+                first: .pane(.main),
+                second: .tabs(panes: [.notes, .diagnostics], selected: .notes)
+            )
+        )
+        XCTAssertEqual(migrated.workspaceLayouts["world/empty-split"], .pane(.main))
+        XCTAssertEqual(migrated.workspaceLayouts["world/ai-only"], .tabbedRight)
+
+        let firstSaved = try XCTUnwrap(defaults.data(forKey: "LumaMU.WorkspacePreferences.v1"))
+        let savedObject = try XCTUnwrap(JSONSerialization.jsonObject(with: firstSaved) as? [String: Any])
+        XCTAssertFalse(JSONSerialization.dataIsLegacyAIPane(savedObject))
+        let repeated = WorkspacePreferencesStore.load(defaults: defaults)
+        XCTAssertEqual(repeated, migrated)
+        XCTAssertEqual(defaults.data(forKey: "LumaMU.WorkspacePreferences.v1"), firstSaved)
+    }
+}
+
+private extension JSONSerialization {
+    static func dataIsLegacyAIPane(_ value: Any) -> Bool {
+        if let string = value as? String, string == "ai" { return true }
+        if let values = value as? [Any] { return values.contains(where: dataIsLegacyAIPane) }
+        if let object = value as? [String: Any] { return object.values.contains(where: dataIsLegacyAIPane) }
+        return false
+    }
 }

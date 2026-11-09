@@ -66,7 +66,6 @@ public enum CommandOutcome: Sendable, Equatable {
     case newTab
     case newInput(prefix: String, unique: Bool)
     case newEdit(EditWindowOptions)
-    case ai(String?)
     case gag(String)
     case grab(object: String, property: String)
     case recall(lineCount: Int, search: String)
@@ -122,7 +121,7 @@ public enum CommandOutcome: Sendable, Equatable {
 
 public struct CommandRegistry: Sendable {
     public static let knownCommands: Set<String> = [
-        "@", "ai", "ansireset", "autolog", "capturecancel", "chars", "clear", "close",
+        "@", "ansireset", "autolog", "capturecancel", "chars", "clear", "close",
         "connect", "connectioninfo", "debugaliases", "debugnetwork", "debugtimers", "debugtriggers",
         "delay", "disconnect", "echo", "exit", "gag", "gmcp", "grab", "help", "idle", "log",
         "lizards", "logall", "logtop", "makali", "map_addexit", "map_addroom", "map_guesslocation", "map_look",
@@ -204,8 +203,6 @@ public struct CommandRegistry: Sendable {
         case "newedit":
             do { return .newEdit(try parseEditWindowOptions(String(rawArguments))) }
             catch { return .display("Command error: \(error.localizedDescription)") }
-        case "ai":
-            return .ai(rawArguments.isEmpty ? nil : String(rawArguments))
         case "gag":
             guard arguments.count == 1 else { return .display("Usage: /gag (text to search for)") }
             return .gag(arguments[0])
