@@ -1905,12 +1905,10 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
             return
         }
         recoveryCoordinator.beginOrResume(
-            shouldResume: true,
             serverID: savedServer.profile.id,
             characterID: character.id,
             serverName: savedServer.profile.name,
-            characterName: character.name,
-            existingSessionID: recoveryCoordinator.sessionID
+            characterName: character.name
         )
     }
 
@@ -2876,12 +2874,10 @@ final class ClientWindowController: NSWindowController, NSWindowDelegate, NSSpli
         puppetMaster = master
         if recoveryEnabled {
             recoveryCoordinator.beginOrResume(
-                shouldResume: canResumeRecoveredSession,
                 serverID: server.id,
                 characterID: character?.id,
                 serverName: server.name,
-                characterName: character?.name,
-                existingSessionID: recoveryCoordinator.sessionID
+                characterName: character?.name
             )
         }
         applyTextWindowSettings()

@@ -201,15 +201,6 @@ public struct LegacyConfigurationWorkspace: Sendable {
         isDirty = true
     }
 
-    public mutating func updateANSI(_ update: (inout ANSISettings) -> Void) {
-        updateANSISettings(update)
-    }
-
-    public mutating func setANSISettings(_ settings: ANSISettings) {
-        projection.ansi = settings
-        isDirty = true
-    }
-
     /// The intentionally small action surface exposed by the first native
     /// automation editor. Existing advanced action blocks remain untouched.
     public enum EditableTriggerAction: Sendable, Equatable {

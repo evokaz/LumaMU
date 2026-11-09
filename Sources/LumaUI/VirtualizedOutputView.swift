@@ -297,18 +297,6 @@ final class VirtualizedOutputView: NSView, NSUserInterfaceValidations, NSViewToo
         applyBatch(removingFirst: 0, appending: [item], postsAccessibilityNotification: false)
     }
 
-    /// Evicts a retained prefix and appends the new item as one document
-    /// mutation. This keeps the document height, blink timer, and display
-    /// invalidation work to one pass while preserving the scrollback offset
-    /// for callers that are not following the live end.
-    func evictFirstAndAppend(_ appendedItem: Item, removingFirst requestedCount: Int) {
-        applyBatch(
-            removingFirst: requestedCount,
-            appending: [appendedItem],
-            postsAccessibilityNotification: false
-        )
-    }
-
     /// Applies a prefix eviction and any number of appended items as one
     /// visual mutation. `boundaryPosition` is authoritative when supplied;
     /// this lets OutputTextView apply its shared logical boundary after the

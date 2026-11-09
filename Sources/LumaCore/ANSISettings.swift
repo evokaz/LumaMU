@@ -100,9 +100,6 @@ public enum ANSIPalettePreset: String, CaseIterable, Codable, Sendable, Hashable
     }
 }
 
-public typealias ANSIColor = ANSIColorName
-public typealias ANSIPreset = ANSIPalettePreset
-
 public extension Array where Element == RGBColor {
     subscript(_ name: ANSIColorName) -> RGBColor {
         get { self[name.index] }

@@ -14,17 +14,11 @@ final class SessionRecoveryCoordinator {
         self.store = store
     }
 
-    func setSessionID(_ id: UUID?) {
-        sessionID = id
-    }
-
     func beginOrResume(
-        shouldResume: Bool,
         serverID: UUID,
         characterID: UUID?,
         serverName: String,
-        characterName: String?,
-        existingSessionID: UUID?
+        characterName: String?
     ) {
         guard let store, let characterID, let characterName else {
             sessionID = nil
@@ -48,10 +42,6 @@ final class SessionRecoveryCoordinator {
             characterName: characterName
         )
         resumesSessionOnReconnect = false
-    }
-
-    func markResumeOnReconnect() {
-        resumesSessionOnReconnect = sessionID != nil
     }
 
     func consumeResumeFlag() -> Bool {
